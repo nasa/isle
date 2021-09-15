@@ -26,7 +26,7 @@ They also wanted to give lab users a way to parametrically search for equipment,
     1. `git clone https://github.com/nasa/isle.git`
     1. `sudo ln -s ~/isle/www /var/www/html/isle`
 1. Configure the webserver
-    1. Configure "pretty" rewrites and max POST body size (see [conf examples](https://github.com/nasa/isle/blob/master/confs))
+    1. Configure "pretty" rewrites and max POST body size (see [conf examples](confs/))
     1. (optional) Configure PHP options `post_max_size` and `upload_max_filesize` as the defaults may be too low
         * Make changes in system `php.ini` or put directives in `www/.user.ini`
     1. Restart the webserver and/or PHP
@@ -38,7 +38,7 @@ They also wanted to give lab users a way to parametrically search for equipment,
 ### Addtional Settings
 The setup wizard generates a settings file stored at `includes/settings.php`.
 Optional settings can be configured by adding them to the returned array.
-All default values are contained in [Settings.php](https://github.com/nasa/isle/blob/master/www/includes/classes/Settings.php)
+All default values are contained in [Settings.php](www/includes/classes/Settings.php)
 You may also add other PHP directives or settings (such as `error_log` or `error_reporting`) to the beginning of this file.
 
 ### Multiple Instances
@@ -49,5 +49,5 @@ This is accomplished by using separate settings for each instance, specifically 
 1. Modify the `www/includes/settings.php` file to parse a `$_SERVER` (probably `HTTP_HOST` and/or `REQUEST_URI`) to determine which instance is being requested, and return different settings arrays, or return different `settings.php`-like files.
 
 ## Contributing
-See [CONTRIBUTING.md](https://github.com/nasa/isle/blob/master/CONTRIBUTING.md)
+See [CONTRIBUTING.md](CONTRIBUTING.md)
 
