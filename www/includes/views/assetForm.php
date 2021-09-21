@@ -92,6 +92,9 @@ ob_start();
       <div class="mt-1" data-container="attribute">
 <?php
 foreach ($row['attributes'] as $key => $attribute) {
+    if (!$attribute) {
+        continue;
+    }
     echo '
         <div class="input-group my-1">
           <input type="hidden" name="attributes[]" value="' . $attribute . '">

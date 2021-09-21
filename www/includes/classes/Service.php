@@ -25,7 +25,8 @@ class Service
         'transaction_types',
         'transactions',
         'attributes',
-        'model_attributes'
+        'model_attributes',
+        'asset_attributes'
     ];
 
     protected static $config;
@@ -778,7 +779,7 @@ return [
     `url`,
     `image`
   )
-  VALUES (?, ?, ?, ?, ?, ?)
+  VALUES (?, ?, ?, ?, ?, NULLIF(?,""))
             ',
             [
                 ['value' => $node['description'], 'type' => \PDO::PARAM_STR],
