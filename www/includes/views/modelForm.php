@@ -50,8 +50,8 @@ if (isset($_GET['id'])) {
     $row['attachments'] = [];
     $row['attachment_names'] = [];
     while ($attachment = $attachments->fetch()) {
-        $row['attachments'][] = $attachment['id'];
-        $row['attachment_names'][] = $attachment['name'] . ($attachment['extension'] ? ' . ' . $attachment['extension'] : '');
+        $row['attachments'][] = $attachment['hash'];
+        $row['attachment_names'][] = $attachment['name'];
     }
 } else {
     $row = [
@@ -194,11 +194,11 @@ foreach ($row['attributes'] as $key => $attribute) {
     <div class="form-control bg-transparent h-auto text-center" id="attachmentsLabel">
       <div class="mt-1" data-container="file">
 <?php
-foreach ($row['attachments'] as $attachment) {
+foreach ($row['attachments'] as $key => $attachment) {
     echo '
         <div class="input-group my-1">
-          <input type="hidden" name="attachments[]" value="' . $attachment['hash'] . '">
-          <input type="text" class="form-control" value="' . $attachment['name'] . '" disabled>
+          <input type="hidden" name="attachments[]" value="' . $attachment . '">
+          <input type="text" class="form-control" value="' . $row['attachment_names'][$key] . '" disabled>
           <div class="btn btn-danger" data-role="remove"><i class="bi-x-lg"></i></div>
         </div>';
 }

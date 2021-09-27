@@ -191,6 +191,7 @@ class ISLE {
   static autocomplete(element) {
     const INITIAL_LOOKUP = true;
     const cache = {};
+    element.autocomplete = 'off';
     element.parentNode.classList.add('dropdown');
     element.setAttribute('data-bs-toggle', 'dropdown');
     element.classList.add('dropdown-toggle');
@@ -239,7 +240,7 @@ class ISLE {
           dropdownItem.addEventListener('click', event => {
             element.value = ISLE.template(`<p>${item.label}</p>`).innerText;
             if (element.dataset.hasOwnProperty('target')) {
-              const target = document.getElementById(element.dataset.target)
+              const target = element.closest('form').querySelector(`#${element.dataset.target}`)
               target.value = item.value;
               target.dispatchEvent(new Event('change'));
             }

@@ -289,6 +289,6 @@ if ($transaction_count) {
   </table>
 </div>';
 } else {
-    echo '<div class="fst-italic">No transactions found</div>';
+    echo '<div class="fst-italic mb-4">No transactions found</div>';
 }
 ?>

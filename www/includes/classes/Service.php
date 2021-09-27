@@ -200,6 +200,7 @@ return [
 ];
 "
         );
+        chmod(Settings::FILE, 0775);
 
         static::createTables();
         $_POST['role'] = DataModels\Role::ADMINISTRATOR;
@@ -934,7 +935,6 @@ return [
         if ($stmt->rowCount() != 1) {
             throw new \Exception('Error deleting asset');
         }
-        static::deleteOrphanUploads();
     }
 
     public static function deleteAttribute($id)
@@ -958,9 +958,19 @@ return [
         static::deleteTreeNode('locations', $id);
     }
 
+    public static function deleteManufacturer($id)
+    {
+        $stmt = static::executeStatement(
+            'DELETE FROM `' . Settings::get('table_prefix') . 'manufacturers` WHERE `id` = ?',
+            [['value' => $id, 'type' => \PDO::PARAM_INT]]
+        );
+        if ($stmt->rowCount() != 1) {
+            throw new \Exception('Error deleting manufacturer');
+        }
+    }
+
     public static function deleteModel($id)
     {
-        static::deleteModelImages($id);
         static::updateAttachments('model', $id, []);
         $stmt = static::executeStatement(
             'DELETE FROM `' . Settings::get('table_prefix') . 'models` WHERE `id` = ?',
@@ -969,7 +979,6 @@ return [
         if ($stmt->rowCount() != 1) {
             throw new \Exception('Error deleting asset model');
         }
-        static::deleteOrphanUploads();
     }
 
     protected static function deleteOrphanUploads()
@@ -990,6 +999,7 @@ return [
         );
         while ($row = $stmt->fetch()) {
             $filename = $row['hash'] . ($row['extension'] ? '.' . $row['extension'] : '');
+exit($filename);
             if ($row['image']) {
                 $thumbnail = Settings::get('uploads_path') . '/images/thumbs/' . $filename;
                 if (file_exists($thumbnail)) {
@@ -1110,13 +1120,6 @@ return [
 
     public static function editModel($node) {
         $node = DataModels\Model::validate($node);
-        $image = static::executeStatement(
-            'SELECT `image` FROM `'. Settings::get('table_prefix') . 'models` WHERE `id` = ?',
-            [['value' => $node['id'], 'type' => \PDO::PARAM_INT]]
-        )->fetchColumn();
-        if ($image != $node['image']) {
-            static::deleteModelImages($node['id']);
-        }
         $stmt = static::executeStatement(
             '
   UPDATE `' . Settings::get('table_prefix') . 'models`
@@ -1235,7 +1238,6 @@ return [
             $values
         );
         $stmt->closeCursor(); // Otherwise unbuffered query error
-        static::deleteOrphanUploads();
     }
 
     protected static function updateModelCategories($model, $categories)

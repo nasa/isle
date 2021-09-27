@@ -13,7 +13,7 @@ if ($_POST) {
 }
 
 // Authenticate user
-if (!isset($_SESSION['user'])) {
+if (!isset($_SESSION['user']['id'])) {
     $is_js = false;
     foreach (headers_list() as $header) {
         $is_js = $is_js || preg_match('/javascript/', $header);

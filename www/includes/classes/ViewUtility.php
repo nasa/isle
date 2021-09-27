@@ -662,7 +662,7 @@ GROUP BY `nodes`.`id`
             <td>' . $node['name'] . '</td>
             <td>' . ($ancestry ?: '<span class="fst-italic text-secondary">(root ' . strtolower($title) . ')</span>') . '</td>
             <td>
-              <a class="btn btn-sm btn-info" href="' . Settings::get('web_root') . 'assets?' . strtolower($title) . '=' . $node['id'] . '">
+              <a class="btn btn-sm btn-info" href="' . Settings::get('web_root') . '/assets?' . strtolower($title) . '=' . $node['id'] . '">
                 <i class="bi-search"></i>
               </a>
             </td>

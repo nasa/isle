@@ -45,7 +45,7 @@ if (($_SESSION['state'] ?? null) != 'adminonly') {
     <div class="invalid-feedback">Required</div>
   </div>
   <div class="form-floating mb-3">
-    <input type="text" id="email" name="email" class="form-control" pattern="[a-z0-9._%+-]+@[a-z0-9.-]+\.[a-z]{2,4}$" value="<?= $_POST['email'] ?? ''; ?>" required>
+    <input type="text" id="email" name="email" class="form-control" pattern="[a-zA-Z0-9._%+-]+@[a-z0-9.-]+\.[a-z]{2,4}$" value="<?= $_POST['email'] ?? ''; ?>" required>
     <label for="email">Email</label>
     <div class="invalid-feedback">Valid email is required</div>
   </div>

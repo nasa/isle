@@ -2,7 +2,7 @@
 <html lang="en" class="h-100">
   <head>
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <link rel="icon" href="<?= ISLE\Settings::get('web_root'); ?>favicon.svg" type="image/svg+xml" />
+    <link rel="icon" href="<?= ISLE\Settings::get('web_root'); ?>/favicon.svg" type="image/svg+xml" />
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.0.0/dist/css/bootstrap.min.css" rel="stylesheet" integrity="sha384-wEmeIV1mKuiNpC+IOBjI7aAzPcEZeedi5yW5f2yOq55WWLwNGmvvx4Um1vskeMj0" crossorigin="anonymous">
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.5.0/font/bootstrap-icons.css" integrity="sha256-PDJQdTN7dolQWDASIoBVrjkuOEaI137FI15sqI3Oxu8=" crossorigin="anonymous">
     <link href="<?= ISLE\Settings::get('web_root'); ?>/styles/main.css" rel="stylesheet">
@@ -58,7 +58,7 @@ ISLE\Settings::get('hooks')['menu']();
            </ul>
           </div>
 <?php
-if (isset($_SESSION['user']) && $_SESSION['user']['role'] >= ISLE\DataModels\Role::VIEWER) {
+if (isset($_SESSION['user']['role']) && $_SESSION['user']['role'] >= ISLE\DataModels\Role::VIEWER) {
     echo '
           <div class="navbar-nav dropdown">
             <a class="nav-link dropdown-toggle" href="#" id="userDropdown" role="button" data-bs-toggle="dropdown" aria-expanded="false" title="' . $_SESSION['user']['name'] . '">
@@ -85,7 +85,7 @@ if (isset($_SESSION['user']) && $_SESSION['user']['role'] >= ISLE\DataModels\Rol
             <input type="text" name="q" class="form-control" placeholder="Search" aria-label="Search">
           </form>';
 }
-if (isset($_SESSION['user']) && $_SESSION['user']['role'] >= ISLE\DataModels\Role::USER) {
+if (isset($_SESSION['user']['role']) && $_SESSION['user']['role'] >= ISLE\DataModels\Role::USER) {
     echo '
           <button type="button" class="btn btn-secondary ms-2" ' . (count($_SESSION['cart']) ? '' : ' disabled') . ' data-cart="cart">
             <i class="bi-cart-fill"></i>
