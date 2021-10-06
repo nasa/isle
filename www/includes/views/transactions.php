@@ -129,6 +129,7 @@ if ($count) {
             <th scope="col">User' . ISLE\ViewUtility::sortLink('user_name', $sort_fields) . '</td>
             <th scope="col">Model' . ISLE\ViewUtility::sortLink('model', $sort_fields) . '</td>
             <th scope="col">Serial' . ISLE\ViewUtility::sortLink('serial', $sort_fields) . '</td>
+            <th scope="col"></th>
             <th scope="col">Returning' . ISLE\ViewUtility::sortLink('returning', $sort_fields) . '</td>
             <th scope="col">Notes' . ISLE\ViewUtility::sortLink('notes', $sort_fields) . '</td>
           </tr>
@@ -167,9 +168,9 @@ if ($count) {
             <td>' . $row['type_name'] . '</td>
             <td>' . htmlspecialchars($row['user_name']) . '</td>
             <td>' . htmlspecialchars($row['model']) . '</td>
+            <td>' . htmlspecialchars($row['serial']) . '</td>
             <td>
-                ' . htmlspecialchars($row['serial']) . '
-                <a href="' . ISLE\Settings::get('web_root') . '/assets/' . $row['asset'] . '" class="btn btn-sm btn-info ms-2 float-end">
+                <a href="' . ISLE\Settings::get('web_root') . '/assets/' . $row['asset'] . '" class="btn btn-sm btn-info">
                     <i class="bi-info-circle"></i></button>
                 </a>
             </td>

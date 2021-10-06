@@ -66,8 +66,17 @@ if (!$user) {
 if (isset($_GET['admin']) && $user['role'] >= ISLE\DataModels\Role::ADMINISTRATOR) {
 
     if (isset($_GET['admin']['uninstall'])) {
-        ISLE\Service::uninstall();
-        header('Location: ' . ISLE\Settings::get('web_root') . '/');
+        if (isset($_GET['admin']['confirm'])) {
+//            ISLE\Service::uninstall();
+            header('Location: ' . ISLE\Settings::get('web_root') . '/');
+        } else {
+            require_once 'includes/views/layouts/pagestart.php';
+            echo '
+<div class="alert alert-danger">Uninstalling will remove all data and settings. It is recommended to backup settings.php before uninstalling.</div>
+<a href="?admin[uninstall]=1&admin[confirm]=1" class="btn btn-danger">Uninstall</a>
+<a href="?" class="btn btn-secondary">Nevermind</a>';
+            require_once 'includes/views/layouts/pageend.php';
+        }
         exit;
     }
 

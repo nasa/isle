@@ -28,7 +28,10 @@ class ViewUtility {
         return Service::executeStatement(
             '
   SELECT
-    `uploads`.*
+    `uploads`.`hash`,
+    `uploads`.`image`,
+    `attachments`.`name`,
+    "' . $node . '" AS `type`
   FROM `' . Settings::get('table_prefix') . $node . '_attachments` AS `attachments`
   LEFT JOIN `' . Settings::get('table_prefix') . 'uploads` AS `uploads`
     ON `attachments`.`attachment` = `uploads`.`hash`
@@ -70,7 +73,7 @@ class ViewUtility {
         while ($attribute = $stmt->fetch()) {
             echo '
       <div class="col-auto">
-        <label for="attribute-' . $attribute['id'] . '" class="fw-bold">' . $attribute['name'] . '</label>
+        <label for="attribute-' . $attribute['id'] . '" class="fw-bold">' . $attribute['name'] . '</label><a href="#" class="float-end link-secondary" data-role="remove" data-target=".col-auto"><i class="bi-x"></i></a>
         <select id="attribute-' . $attribute['id'] . '" name="attributes[' . $attribute['id'] . '][]" class="form-select" multiple>';
             $values = Service::executeStatement(
                 '
@@ -268,21 +271,12 @@ class ViewUtility {
             '<br>',
             array_map(
                 function($attachment) {
-                    $filename = $attachment['hash'];
-                    if ($attachment['extension']) {
-                        $filename .= '.' . $attachment['extension'];
-                    }
-                    if ($attachment['image']) {
-                        return '
-          <a href="' . Settings::get('web_root') . '/uploads/images/' . $filename . '" target="_blank">
-            <img src="' . Settings::get('web_root') . '/uploads/images/thumbs/' . $filename . '">
-          </a>';
-                    } else {
-                        return '
-      <a href="' . Settings::get('web_root') . '/uploads/' . $filename . '" target="_blank">
+                    $filename = substr($attachment['hash'], 0, 2) . '/' . $attachment['hash'];
+                    return '
+      ' . ($attachment['image'] ? '<img src="' . Settings::get('web_root') . '/uploads/images/thumbs/' . $filename . '.jpg">' : '') . '
+      <a href="' . Settings::get('web_root') . '/getUpload.php?hash=' . $attachment['hash'] . '&name=' . $attachment['name'] . '">
         ' . $attachment['name'] . '
       </a>';
-                    }
                 },
                 $attachments
             )
@@ -473,7 +467,7 @@ class ViewUtility {
             } else {
                 $link_class = 'link-secondary';
             }
-            $link = '<a href="?' . $url . '" class="' . $link_class . ' ms-2"><i class="' . $icon . '"></i></a>';
+            $link = '<a href="?' . $url . '" class="' . $link_class . ' ms-1"><i class="' . $icon . '"></i></a>';
         } else {
             $link = '';
         }
@@ -541,7 +535,7 @@ class ViewUtility {
         }
         ob_start();
         echo '
-        <form action="" method="post" class="needs-validation" novalidate>
+        <form action="" method="post" autocomplete="off" class="needs-validation" novalidate>
           <input type="hidden" name="csrfToken" value="' . $_SESSION['csrfToken'] . '">
           ' . (isset($node['id']) ? '<input type="hidden" name="id" value="' . $node['id'] . '">' : '') . '
           <div class="form-floating">
@@ -572,7 +566,7 @@ class ViewUtility {
         if ($_SESSION['user']['role'] >= DataModels\Role::CONTRIBUTOR) {
             echo '
     <a href="#" data-form="' . strtolower($title) . 'Form" class="btn btn-primary">
-      <i class="bi-plus-lg me-2"></i> Add ' . $title . '
+      <i class="bi-plus-lg me-1"></i> Add ' . $title . '
     </a>';
         } else {
             echo '<div class="mt-5"></div>';

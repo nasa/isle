@@ -5,7 +5,7 @@
 if ($_SESSION['user']['role'] >= ISLE\DataModels\Role::CONTRIBUTOR) {
     echo '
     <a href="#" data-form="attributeForm" class="btn btn-primary me-3">
-      <i class="bi-plus-lg me-2"></i>
+      <i class="bi-plus-lg me-1"></i>
       Add Attribute
     </a>';
 }

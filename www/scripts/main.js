@@ -79,21 +79,22 @@ class ISLE {
           element.nextElementSibling.classList.add('d-none'); // Hide spinner
           if (element.dataset.upload == 'image') {
             const imageContainer = element.closest('.form-floating').querySelector('[data-container="image"]');
-            const imagePath = window['web_root'] + '/uploads/images/' + data.hash + '.jpg';
+            const imagePath = `${window['web_root']}/uploads/images/${data.hash[0].substr(0, 2)}/${data.hash[0]}.jpg`;
             fetch(imagePath).then(response => {
                 if (!response.ok) {
                   throw response.statusText;
                 }
-                imageContainer.querySelector('img').src = window['web_root'] + '/uploads/images/' + data.hash + '.jpg';
-                imageContainer.querySelector('[name="image"]').value = data.hash;
+                imageContainer.querySelector('img').src = `${window['web_root']}/uploads/images/${data.hash[0].substr(0, 2)}/${data.hash}.jpg`;
+                imageContainer.querySelector('[name="image"]').value = data.hash[0];
                 imageContainer.classList.remove('d-none');
             }).catch(error => {
+              console.error(error);
               return ISLE.error('File is not an image.');
             });
           } else if (element.dataset.upload == "multiple") {
             const newFileDiv = ISLE.template(`<div class="input-group my-1">
               <input type="hidden" name="${element.dataset.target || 'files[]'}" value="${data.hash}">
-              <input type="text" class="form-control" value="${element.files[0].name}" disabled>
+              <input type="text" name="${element.dataset.nameField || 'file_names[]'}" class="form-control" value="${element.files[0].name}" readonly>
               <div class="btn btn-danger" data-role="remove"><i class="bi-x-lg"></i></div>
             </div>`);
             newFileDiv.querySelector('[data-role="remove"]').addEventListener('click', event => {
@@ -131,6 +132,12 @@ class ISLE {
         attributeId.value = '';
         attributeName.value = '';
         attributeValue.value = '';
+      });
+    });
+
+    parentElement.querySelectorAll('[data-target][data-role="remove"]').forEach(element => {
+      element.addEventListener('click', event => {
+        element.closest(element.dataset.target).remove();
       });
     });
 
@@ -454,12 +461,80 @@ document.addEventListener('DOMContentLoaded', event => {
       ISLE.fetch('method=sql&action=export').then(data => {
         const a = document.createElement('a');
         a.setAttribute('href', 'data:application/sql,' + encodeURIComponent(data.sql));
-        a.setAttribute('download', 'data.sql');
+        a.setAttribute('download', 'isle.sql');
         a.style.display = 'none';
         document.body.append(a);
         a.click();
         a.remove();
       });
+    });
+  });
+
+  document.querySelectorAll('[data-sql="import"]').forEach(element => {
+    element.addEventListener('click', event => {
+      const fileInput = document.createElement('input');
+      fileInput.type = 'file';
+      fileInput.style.display = 'none';
+      fileInput.addEventListener('change', event => {
+        const formData = new FormData();
+        formData.append('file', fileInput.files[0]);
+        ISLE.fetch('method=sql&action=import', {
+          method: 'POST',
+          body: formData
+        }).then(data => {
+          location.reload();
+        });
+      });
+      document.body.append(fileInput);
+      fileInput.dispatchEvent(new MouseEvent('click'));
+    });
+  });
+
+  document.querySelectorAll('img[src*="uploads/images/thumbs/"]').forEach(element => {
+    let timeout;
+    const img = document.createElement('img');
+    img.style.position = 'absolute';
+    img.style.zIndex = 1070; // Bootstrap $zindex-popover
+    img.addEventListener('load', event => {
+      let top = parseInt(img.style.top) - img.height / 2;
+      if (top + img.height > document.body.getBoundingClientRect().bottom) {
+        top = document.body.getBoundingClientRect().bottom - img.height;
+      }
+      top = Math.max(window.scrollY, top);
+      img.style.top = `${top}px`;
+      img.style.visibility = 'visible';
+    });
+    img.addEventListener('click', event => {
+      clearTimeout(timeout);
+      img.remove();
+    });
+    img.addEventListener('mouseover', event => {
+      clearTimeout(timeout);
+    });
+    img.addEventListener('mouseout', event => {
+      clearTimeout(timeout);
+      timeout = setTimeout(() => {
+        img.remove();
+      }, 500);
+    });
+    element.addEventListener('mouseover', event => {
+      clearTimeout(timeout);
+      if (img.closest('body')) {
+        return;
+      }
+      timeout = setTimeout(() => {
+        img.style.left = `${event.clientX}px`;
+        img.style.top = `${event.clientY}px`;
+        img.style.visibility = 'hidden';
+        document.body.append(img);
+        img.src = element.src.replace('thumbs/', '');
+      }, 500);
+    });
+    element.addEventListener('mouseout', event => {
+      clearTimeout(timeout);
+      timeout = setTimeout(() => {
+        img.remove();
+      }, 500);
     });
   });
 

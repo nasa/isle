@@ -81,7 +81,7 @@ if ($_POST) {
                 }
             }
             $_SESSION['message']['type'] = 'success';
-            $_SESSION['message']['text'] = 'Transaction has been added successfully';
+            $_SESSION['message']['text'] = 'Transaction added successfully';
             unset($_SESSION['post']);
         } catch (Exception $e) {
             $_SESSION['appendJS'] = 'ISLE.form(`method=html&html=transactionForm&type=' . $_POST['type'] . '`);';

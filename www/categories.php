@@ -17,7 +17,7 @@ if ($_POST) {
             try {
                 ISLE\Service::editCategory($_POST);
                 $_SESSION['message']['type'] = 'success';
-                $_SESSION['message']['text'] = 'Category has been updated';
+                $_SESSION['message']['text'] = 'Category updated succesfully';
                 unset($_SESSION['post']);
             } catch (Exception $e) {
                 $_SESSION['appendJS'] = 'ISLE.form(`method=html&html=categoryForm&id=' . $_POST['id'] . '`);';
@@ -29,7 +29,7 @@ if ($_POST) {
         try {
             ISLE\Service::addCategory($_POST);
             $_SESSION['message']['type'] = 'success';
-            $_SESSION['message']['text'] = 'Category has been added successfully';
+            $_SESSION['message']['text'] = 'Category added successfully';
             unset($_SESSION['post']);
         } catch (Exception $e) {
             $_SESSION['appendJS'] = 'ISLE.form(`method=html&html=categoryForm`);';

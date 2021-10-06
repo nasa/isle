@@ -28,7 +28,7 @@ if ($_POST) {
         try {
             $id = ISLE\Service::addAsset($_POST);
             $_SESSION['message']['type'] = 'success';
-            $_SESSION['message']['text'] = 'Asset has been added successfully';
+            $_SESSION['message']['text'] = 'Asset added successfully';
             unset($_SESSION['post']);
         } catch (Exception $e) {
             $_SESSION['appendJS'] = 'ISLE.form(`method=html&html=assetForm`);';
@@ -36,7 +36,7 @@ if ($_POST) {
             $_SESSION['post']['error'] = $e->getMessage();
         }
     }
-    header('Location: ' . ($_POST['referrer'] ?? ISLE\Settings::get('web_root') . '/assets')); // Clear POST data
+    header('Location: ' . ($_SERVER['HTTP_REFERER'] ?: ISLE\Settings::get('web_root') . '/assets')); // Clear POST data
     exit;
 }
 

@@ -5,7 +5,7 @@
 if ($_SESSION['user']['role'] >= ISLE\DataModels\Role::CONTRIBUTOR) {
     echo '
     <a href="#" class="btn btn-primary me-3" data-form="modelForm">
-      <i class="bi-plus-lg me-2"></i>
+      <i class="bi-plus-lg me-1"></i>
       Add Model
     </a>';
 }
@@ -27,7 +27,8 @@ $sort_fields = [
     'manufacturer' => ['direction' => 'ASC', 'type' => 'alpha'],
     'model' => ['direction' => 'ASC', 'type' => 'alpha'],
     'series' => ['direction' => 'ASC', 'type' => 'alpha'],
-    'description' => ['direction' => 'ASC', 'type' => 'alpha']
+    'description' => ['direction' => 'ASC', 'type' => 'alpha'],
+    'assets' => ['direction' => 'ASC', 'type' => 'numeric']
 ];
 if ($count) {
     echo '
@@ -42,7 +43,7 @@ if ($count) {
             <th role="col">Series' . ISLE\ViewUtility::sortLink('series', $sort_fields). '</th>
             <th role="col">Description' . ISLE\ViewUtility::sortLink('description', $sort_fields). '</th>
             <th role="col">URL</th>
-            <th role="col"></th>
+            <th role="col">Assets' . ISLE\ViewUtility::sortLink('assets', $sort_fields). '</th>
           </tr>
         </thead>
         <tbody>';
@@ -50,10 +51,15 @@ if ($count) {
         '
   SELECT
     `models`.*,
-    `manufacturers`.`name` AS `manufacturer_name`
+    `manufacturers`.`name` AS `manufacturer_name`,
+    COUNT(*) AS `assets`
   FROM `' . ISLE\Settings::get('table_prefix') . 'models` AS `models`
-  LEFT JOIN `' . ISLE\Settings::get('table_prefix') . 'manufacturers` AS `manufacturers` ON `models`.`manufacturer` = `manufacturers`.`id`
+  LEFT JOIN `' . ISLE\Settings::get('table_prefix') . 'manufacturers` AS `manufacturers`
+    ON `models`.`manufacturer` = `manufacturers`.`id`
+  LEFT JOIN `' . ISLE\Settings::get('table_prefix') . 'assets` AS `assets`
+    ON `models`.`id` = `assets`.`model`
   ' . $filter['clause'] . '
+  GROUP BY `models`.`id`
   ' . ISLE\ViewUtility::sortClause($sort_fields) . '
   ' . ISLE\ViewUtility::limitClause() . '
         ');
@@ -77,7 +83,12 @@ if ($count) {
             <td>' . htmlspecialchars($row['series']) . '</td>
             <td>' . htmlspecialchars($row['description']) . '</td>
             <td>' . ($row['url'] ? '<a href="' . $row['url'] . '" target="_blank" class="btn btn-link" title="Open external URL"><i class="bi-globe2"></i></a>' : '') . '</td>
-            <td><a href="' . ISLE\Settings::get('web_root') . '/assets?model=' . $row['id'] . '" class="btn btn-sm btn-info"><i class="bi-search"></i></a></td>
+            <td>
+              <a href="' . ISLE\Settings::get('web_root') . '/assets?model=' . $row['id'] . '" class="btn btn-sm btn-info">
+                <span class="badge bg-secondary me-1">' . $row['assets'] . '</span>
+                <i class="bi-search"></i>
+              </a>
+            </td>
           </tr>';
     }
     echo '

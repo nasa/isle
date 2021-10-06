@@ -11,7 +11,7 @@ class Asset extends Node
         } catch (\Exception $e) {
             throw new \Exception(str_replace('String', 'Serial', $e->getMessage()));
         }
-        $node['attachments'] = is_array($node['attachments'] ?? null) ? array_unique($node['attachments']) : [];
+        parent::validateAttachments($node);
         parent::validateAttributes($node);
         return $node;
     }

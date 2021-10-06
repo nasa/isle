@@ -72,8 +72,8 @@ if (isset($_SESSION['user']['role']) && $_SESSION['user']['role'] >= ISLE\DataMo
     if ($_SESSION['user']['role'] >= ISLE\DataModels\Role::ADMINISTRATOR) {
         echo '
               <li><hr class="dropdown-divider"></li>
-              <li><a class="dropdown-item" href="#" data-sql="import">Import Data</a></li>
-              <li><a class="dropdown-item" href="#" data-sql="export">Export Data</a></li>
+              <li><a class="dropdown-item" href="#" data-sql="import">Import SQL</a></li>
+              <li><a class="dropdown-item" href="#" data-sql="export">Export SQL</a></li>
               <li><hr class="dropdown-divider"></li>
               <li><a class="dropdown-item text-danger" href="?admin[uninstall]=1">Uninstall</a></li>';
     }
@@ -87,7 +87,7 @@ if (isset($_SESSION['user']['role']) && $_SESSION['user']['role'] >= ISLE\DataMo
 }
 if (isset($_SESSION['user']['role']) && $_SESSION['user']['role'] >= ISLE\DataModels\Role::USER) {
     echo '
-          <button type="button" class="btn btn-secondary ms-2" ' . (count($_SESSION['cart']) ? '' : ' disabled') . ' data-cart="cart">
+          <button type="button" title="Shopping Cart" class="btn btn-secondary ms-2" ' . (count($_SESSION['cart']) ? '' : ' disabled') . ' data-cart="cart">
             <i class="bi-cart-fill"></i>
             <span class="badge bg-primary ms-2">' . count($_SESSION["cart"]) . '</span>
           </button>';

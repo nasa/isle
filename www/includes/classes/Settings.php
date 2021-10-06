@@ -20,7 +20,7 @@ class Settings
             static::$settings = [
                 'autocomplete_limit' => 10,
                 'footer' => [
-                    'center' => '<a herf="https://github.com/nasa/isle/issues" target="_blank" class="btn link-secondary p-0">Got Feedback?</a>',
+                    'center' => '<a href="https://github.com/nasa/isle/issues" target="_blank" class="btn link-secondary p-0">Got Feedback?</a>',
                     'end' => '<a href="https://github.com/nasa/isle/wiki" target="_blank" class="btn link-secondary p-0">Help<i class="bi-question-circle ms-2"></i></a>',
                     'start' => '<a href="https://github.com/nasa/isle" target="_blank" class="btn link-secondary p-0">ISLE ' . static::version() . '</a>'
                 ],

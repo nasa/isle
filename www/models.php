@@ -11,12 +11,12 @@ if ($_POST) {
             unset($_SESSION['post']);
             ISLE\Service::deleteModel($_POST['id']);
             $_SESSION['message']['type'] = 'success';
-            $_SESSION['message']['text'] = 'Asset model deleted successfully';
+            $_SESSION['message']['text'] = 'Model deleted successfully';
         } else {
             try {
                 ISLE\Service::editModel($_POST);
                 $_SESSION['message']['type'] = 'success';
-                $_SESSION['message']['text'] = 'Asset model updated successfully';
+                $_SESSION['message']['text'] = 'Model updated successfully';
                 unset($_SESSION['post']);
             } catch (Exception $e) {
                 $_SESSION['appendJS'] = 'ISLE.form(`method=html&html=modelForm&id=' . $_POST['id'] . '`);';
@@ -28,7 +28,7 @@ if ($_POST) {
         try {
             $id = ISLE\Service::addModel($_POST);
             $_SESSION['message']['type'] = 'success';
-            $_SESSION['message']['text'] = 'Asset model has been added successfully';
+            $_SESSION['message']['text'] = 'Model added successfully';
             unset($_SESSION['post']);
         } catch (Exception $e) {
             $_SESSION['appendJS'] = 'ISLE.form(`method=html&html=modelForm`);';

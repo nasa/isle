@@ -1,5 +1,16 @@
 <?php
 
+$errors = [
+    0 => 'There is no error, the file uploaded with success',
+    1 => 'The uploaded file exceeds the upload_max_filesize directive in php.ini',
+    2 => 'The uploaded file exceeds the MAX_FILE_SIZE directive that was specified in the HTML form',
+    3 => 'The uploaded file was only partially uploaded',
+    4 => 'No file was uploaded',
+    6 => 'Missing a temporary folder',
+    7 => 'Failed to write file to disk.',
+    8 => 'A PHP extension stopped the file upload.',
+];
+
 header('Content-type: text/javascript');
 $response = new stdClass();
 try {
@@ -75,6 +86,17 @@ try {
                 case 'export':
                     $response->sql = ISLE\Service::export();
                     break;
+                case 'import':
+                    if (!isset($_FILES) || !isset($_FILES['file'])) {
+                      throw new Exception('Import failed.  No file supplied.');
+                    }
+                    if ($_FILES['file']['error'] ?? false) {
+                      throw new Exception($errors[$file['error']]);
+                    }
+                    ISLE\Service::executeStatement(file_get_contents($_FILES['file']['tmp_name']));
+                    $_SESSION['message']['type'] = 'success';
+                    $_SESSION['message']['text'] = 'Import successful.';
+                    break;
                 default:
                     throw new Exception('Unrecogized SQL action: ' . $_REQUEST['action']);
             }
@@ -83,16 +105,6 @@ try {
             $response->hash = [];
             foreach ($_FILES as $file) {
                 if ($file['error'] ?? false) {
-                    $errors = [
-                        0 => 'There is no error, the file uploaded with success',
-                        1 => 'The uploaded file exceeds the upload_max_filesize directive in php.ini',
-                        2 => 'The uploaded file exceeds the MAX_FILE_SIZE directive that was specified in the HTML form',
-                        3 => 'The uploaded file was only partially uploaded',
-                        4 => 'No file was uploaded',
-                        6 => 'Missing a temporary folder',
-                        7 => 'Failed to write file to disk.',
-                        8 => 'A PHP extension stopped the file upload.',
-                    ];
                     throw new Exception($errors[$file['error']]);
                 }
                 $response->hash[] = ISLE\Service::addUpload($file);

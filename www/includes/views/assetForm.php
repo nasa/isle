@@ -4,11 +4,17 @@ if (isset($_GET['id'])) {
         '
   SELECT
     `assets`.*,
-    `models`.`description` AS `model_description`
+    CONCAT_WS(" ",
+      `manufacturers`.`name`,
+      `models`.`model`,
+      `models`.`description`
+    ) AS `model_description`
   FROM
     `' . ISLE\Settings::get('table_prefix') . 'assets` AS `assets`
   LEFT JOIN `' . ISLE\Settings::get('table_prefix') . 'models` AS `models`
     ON `assets`.`model` = `models`.`id`
+  LEFT JOIN `' . ISLE\Settings::get('table_prefix') . 'manufacturers` AS `manufacturers`
+    ON `models`.`manufacturer` = `manufacturers`.`id`
   WHERE `assets`.`id` = ?
         ',
         [['value' => $_GET['id'], 'type' => PDO::PARAM_INT]]
@@ -37,7 +43,9 @@ if (isset($_GET['id'])) {
     }
     $attachments = ISLE\Service::executeStatement(
         '
-  SELECT `uploads`.*
+  SELECT
+    `uploads`.`hash`,
+    `attachments`.`name`
   FROM `' . ISLE\Settings::get('table_prefix') . 'asset_attachments` AS `attachments`
   JOIN `' . ISLE\Settings::get('table_prefix') . 'uploads` AS `uploads` ON `attachments`.`attachment` = `uploads`.`hash`
   WHERE `asset` = ?
@@ -48,7 +56,7 @@ if (isset($_GET['id'])) {
     $row['attachment_names'] = [];
     while ($attachment = $attachments->fetch()) {
         $row['attachments'][] = $attachment['hash'];
-        $row['attachment_names'][] = $attachment['name'] . ($attachment['extension'] ? ' . ' . $attachment['extension'] : '');
+        $row['attachment_names'][] = $attachment['name'];
     }
 } else {
     $row = [
@@ -67,7 +75,7 @@ if (isset($_GET['id'])) {
 }
 ob_start();
 ?>
-<form method="post" enctype="multipart/form-data" class="needs-validation<?= isset($_SESSION['post']) ? ' was-validated' : ''; ?>" novalidate>
+<form method="post" action="<?= ISLE\Settings::get('web_root') ?>/assets" enctype="multipart/form-data" autocomplete="off" class="needs-validation<?= isset($_SESSION['post']) ? ' was-validated' : ''; ?>" novalidate>
   <input type="hidden" name="csrfToken" value="<?= $_SESSION['csrfToken']; ?>">
   <?= isset($row['id']) ? '<input type="hidden" name="id" value="' . $row['id'] . '">' : ''; ?>
   <div class="form-floating">
@@ -91,14 +99,35 @@ ob_start();
     <div class="form-control bg-transparent h-auto text-center" id="attributesLabel">
       <div class="mt-1" data-container="attribute">
 <?php
+$stmt = ISLE\Service::executeStatement('
+  SELECT
+    `attributes`.`name`,
+    `model_attributes`.`value`
+  FROM
+    `' . ISLE\Settings::get('table_prefix') . 'model_attributes` AS `model_attributes`
+  JOIN
+    `' . ISLE\Settings::get('table_prefix') . 'attributes` AS `attributes`
+    ON `model_attributes`.`attribute` = `attributes`.`id`
+  WHERE `model_attributes`.`model` = ?
+    ',
+    [['value' => $row['model'], 'type' => \PDO::PARAM_INT]]
+);
+while ($attribute = $stmt->fetch()) {
+    echo '
+        <div class="input-group my-1" title="Model Attribute">
+          <input type="text" class="form-control" value="' . $attribute['name'] . '" readonly>
+          <input type="text" class="form-control" value="' . $attribute['value'] . '" readonly>
+          <div class="btn btn-secondary disabled"><i class="bi-slash-lg"></i></div>
+        </div>';
+}
 foreach ($row['attributes'] as $key => $attribute) {
     if (!$attribute) {
         continue;
     }
     echo '
         <div class="input-group my-1">
-          <input type="hidden" name="attributes[]" value="' . $attribute . '">
           <input type="text" class="form-control" name="attribute_names[]" value="' . $row['attribute_names'][$key] . '">
+          <input type="hidden" name="attributes[]" value="' . $attribute . '">
           <input type="text" class="form-control" name="attribute_values[]" value="' . $row['attribute_values'][$key] . '">
           <div class="btn btn-danger" data-role="remove"><i class="bi-x-lg"></i></div>
         </div>';
@@ -106,8 +135,8 @@ foreach ($row['attributes'] as $key => $attribute) {
 ?>
       </div>
       <div class="input-group mt-1">
-        <input type="hidden" id="attribute" name="attributes[]">
         <input type="text" class="form-control" name="attribute_names[]" data-autocomplete="attributes" data-target="attribute" placeholder="Attribute">
+        <input type="hidden" id="attribute" name="attributes[]">
         <input type="text" class="form-control" name="attribute_values[]" placeholder="Value">
         <div class="btn btn-primary" data-role="add"><i class="bi-plus-lg"></i></div>
       </div>
@@ -122,8 +151,8 @@ foreach ($row['attributes'] as $key => $attribute) {
 foreach ($row['attachments'] as $key => $attachment) {
     echo '
         <div class="input-group my-1">
+          <input type="text" name="attachment_names[]" class="form-control" value="' . $row['attachment_names'][$key] . '" readonly>
           <input type="hidden" name="attachments[]" value="' . $attachment . '">
-          <input type="text" name="attachment_names[]" class="form-control" value="' . $row['attachment_names'][$key] . '" disabled>
           <div class="btn btn-danger" data-role="remove"><i class="bi-x-lg"></i></div>
         </div>';
 }

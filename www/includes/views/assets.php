@@ -4,7 +4,7 @@
 if ($_SESSION['user']['role'] >= ISLE\DataModels\Role::CONTRIBUTOR) {
     echo '
     <a href="#" class="btn btn-primary" data-form="assetForm">
-      <i class="bi-plus-lg me-2"></i> Add Asset
+      <i class="bi-plus-lg me-1"></i> Add Asset
     </a>';
 } else {
     echo '<div class="mt-5"></div>';
@@ -132,6 +132,49 @@ if (isset($query_params['user'])) {
     }
     $filter['clause'] .= ' AND `users`.`id` = ? AND `transactions`.`type` = 1';
     $filter['params'][] = ['value' => $query_params['user'], 'type' => \PDO::PARAM_INT];
+}
+if (isset($query_params['manufacturers']) && is_array($query_params['manufacturers'])) {
+    $filter['clause'] .= ' AND `manufacturers`.`id` IN (' . implode(',', array_fill(0, count($query_params['manufacturers']), '?')) . ')';
+    foreach ($query_params['manufacturers'] as $manufacturer) {
+        $filter['params'][] = ['value' => $manufacturer, 'type' => \PDO::PARAM_INT];
+    }
+}
+if (isset($query_params['models']) && is_array($query_params['models'])) {
+    $filter['clause'] .= ' AND `models`.`model` IN (' . implode(',', array_fill(0, count($query_params['models']), '?')) . ')';
+    foreach ($query_params['models'] as $model) {
+        $filter['params'][] = ['value' => $model, 'type' => \PDO::PARAM_INT];
+    }
+}
+if (isset($query_params['series']) && is_array($query_params['series'])) {
+    $filter['clause'] .= ' AND `models`.`series` IN (' . implode(',', array_fill(0, count($query_params['series']), '?')) . ')';
+    foreach ($query_params['series'] as $series) {
+        $filter['params'][] = ['value' => $series, 'type' => \PDO::PARAM_STR];
+    }
+}
+if (isset($query_params['attributes']) && is_array($query_params['attributes'])) {
+    foreach ($query_params['attributes'] as $attribute => $values) {
+        $filter['clause'] .= '
+AND (
+  `models`.`id` IN (
+    SELECT `model`
+    FROM `' . ISLE\Settings::get('table_prefix') . 'model_attributes`
+    WHERE `attribute` = ? AND `value` IN (' . implode(',', array_fill(0, count($values), '?')) . ')
+  ) OR `assets`.`id` IN (
+    SELECT `asset`
+    FROM `' . ISLE\Settings::get('table_prefix') . 'asset_attributes`
+    WHERE `attribute` = ? AND `value` IN (' . implode(',', array_fill(0, count($values), '?')) . ')
+  )
+)
+        ';
+        $filter['params'][] = ['value' => $attribute, 'type' => \PDO::PARAM_INT];
+        foreach ($values as $value) {
+            $filter['params'][] = ['value' => $value, 'type' => \PDO::PARAM_STR];
+        }
+        $filter['params'][] = ['value' => $attribute, 'type' => \PDO::PARAM_INT];
+        foreach ($values as $value) {
+            $filter['params'][] = ['value' => $value, 'type' => \PDO::PARAM_STR];
+        }
+    }
 }
 $sort_fields = [
     'manufacturer' => ['direction' => 'ASC', 'type' => 'alpha'],
@@ -263,6 +306,7 @@ if ($count) {
             <th scope="col">Serial' . ISLE\ViewUtility::sortLink('serial', $sort_fields) . '</th>
             <th scope="col"></th>
             <th scope="col"></th>
+            <th scope="col"></th>
           </tr>
         </thead>
         <tbody>';
@@ -317,9 +361,9 @@ if ($count) {
         echo '</td>
             <td>';
         if ($row['image']) {
-            $img_dir = ISLE\Settings::get('web_root') . '/uploads/images/';
-            $img_path = $img_dir  . $row['image'] . '.jpg';
-            $thumb_path = $img_dir . 'thumbs/' . $row['image'] . '.jpg';
+            $img_dir = ISLE\Settings::get('web_root') . '/uploads/images/' . substr($row['image'], 0, 2);
+            $img_path = $img_dir  . '/' . $row['image'] . '.jpg';
+            $thumb_path = str_replace('images', 'images/thumbs', $img_path);
             echo '<a href="' . $img_path . '" target="_blank"><img src="' . $thumb_path . '"></a>';
         }
         echo '  </td>
@@ -330,7 +374,7 @@ if ($count) {
             <td>' . htmlspecialchars($row['serial']) . '</td>
             <td>
               <a href="' . ISLE\Settings::get('web_root') . '/assets/' . $row['id'] . '" class="btn btn-sm btn-info">
-                <i class="bi-info-circle me-2"></i>Details
+                <i class="bi-info-circle me-1"></i>Details
               </a>
             </td>
             <td>';
@@ -342,6 +386,8 @@ if ($count) {
               <button class="btn btn-sm btn-warning" title="Check-in" data-transact="' . ISLE\DataModels\TransactionType::CHECK_IN . '">
                 <i class="bi-arrow-down-circle me-1"></i>Check-in
               </button>
+            </td>
+            <td>
               <button class="btn btn-sm btn-success' . ($in_returns ? ' d-none' : '') . '" title="Add to Returns" data-role="add" data-cart="returns">
                 <i class="bi-cart-plus"></i>
               </button>
@@ -355,11 +401,13 @@ if ($count) {
                 break;
             case ISLE\DataModels\TransactionType::RESTRICT:
                 echo '
-              <span class="text-danger">Restricted</span>';
+              <span class="text-danger">Restricted</span>
+            </td>
+            <td>';
                 if ($_SESSION['user']['role'] >= ISLE\DataModels\Role::ADMINISTRATOR) {
                     echo '
-              <button type="button" class="btn btn-danger ms-2" data-transact="' . ISLE\DataModels\TransactionType::UNRESTRICT . '">
-                <i class="bi-unlock me-2"></i>Unrestrict
+              <button type="button" class="btn btn-sm btn-danger" data-transact="' . ISLE\DataModels\TransactionType::UNRESTRICT . '" title="Unrestrict">
+                <i class="bi-unlock"></i>
               </button>';
                 }
                 break;
@@ -370,6 +418,8 @@ if ($count) {
               <button class="btn btn-sm btn-primary" title="Check-out" data-transact="' . ISLE\DataModels\TransactionType::CHECK_OUT . '">
                 <i class="bi-arrow-up-circle me-1"></i>Check-out
               </button>
+            </td>
+            <td>
               <button class="btn btn-sm btn-success' . ($in_cart ? ' d-none' : '') . '" title="Add to Cart" data-role="add" data-cart="cart">
                 <i class="bi-cart-plus"></i>
               </button>

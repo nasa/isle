@@ -5,12 +5,19 @@
   max-height: calc(1.3rem + .6vw); /* .h3 font-size */
 }
 
+.btn {
+  white-space: nowrap;
+}
+
 img[src*="/images/thumbs/"] {
   max-height: 3rem;
   max-width: 5rem;
 }
 
 /* Node table formatting */
+[data-node] th {
+  white-space: nowrap;
+}
 [data-node] td:first-child {
   padding: 0;
   width: 2.75rem;
@@ -18,12 +25,22 @@ img[src*="/images/thumbs/"] {
 [data-node] td:first-child:empty {
   width: 0;
 }
-[data-node]:not([data-node="transaction"]) td:last-child {
+[data-node]:not([data-node="transaction"]) tr > *:last-child {
   text-align: right;
 }
+table[data-node="asset"] td:nth-last-child(2) .btn {
+  width: 100%;
+}
+table[data-node="asset"] td:nth-last-child(2) .btn i {
+  float: left;
+}
 table[data-node="asset"] td:nth-child(2),
+table[data-node="asset"] td:nth-last-child(-n+3),
 table[data-node="model"] td:nth-child(2) {
   text-align: center;
+}
+table[data-node="transaction"] td:nth-child(n+2):nth-child(-n+4) {
+  white-space: nowrap;
 }
 
 /* Responsive .navbar.fixed-top fix */
@@ -80,6 +97,9 @@ body {
 .sidebar .btn-toggle-nav a:focus {
   /* background-color: #d2f4ea; */
   background-color: rgba(0, 0, 0, 0.1);
+}
+.sidebar .btn-toggle-nav li {
+  white-space: nowrap;
 }
 
 /* Can't remember if borrowed or original */

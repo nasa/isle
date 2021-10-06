@@ -148,15 +148,20 @@ class Service
     {
         $sql = '';
         foreach (static::TABLES as $table) {
-            $sql .= static::executeStatement('SHOW CREATE TABLE `' . Settings::get('table_prefix') . $table . '`')->fetchColumn(1) . ";\n\n";
+            $sql .= str_replace(
+                'CREATE TABLE',
+                'CREATE TABLE IF NOT EXISTS',
+                static::executeStatement('SHOW CREATE TABLE `' . Settings::get('table_prefix') . $table . '`')->fetchColumn(1)
+            ) . ";\n\n";
         }
         foreach (static::TABLES as $table) {
             $table = '`' . Settings::get('table_prefix') . $table . '`';
             $columns = static::executeStatement('SHOW COLUMNS FROM ' . $table)->fetchAll();
-            $sql .= 'INSERT INTO ' . $table . ' (';
-            $sql .= implode(', ', array_map(function($column) { return '`' . $column['Field'] . '`'; }, $columns));
-            $sql .= ") VALUES\n";
+            $temp = 'INSERT INTO ' . $table . ' (';
+            $temp .= implode(', ', array_map(function($column) { return '`' . $column['Field'] . '`'; }, $columns));
+            $temp .= ") VALUES\n";
             $stmt = static::executeStatement('SELECT * FROM ' . $table);
+            $i = 0;
             while ($row = $stmt->fetch()) {
                 $values = [];
                 foreach ($columns as $column) {
@@ -166,9 +171,13 @@ class Service
                     }
                     $values[] = $value;
                 }
-                $sql .= '(' . implode(', ', $values) . ")\n";
+                $temp .= $i++ ? ",\n" : '';
+                $temp .= '(' . implode(', ', $values) . ")";
             }
-            $sql .= "\n";
+            if ($i) {
+                $sql .= $temp . "\nON DUPLICATE KEY UPDATE\n";
+                $sql .= implode(",\n", array_map(function($column) { return '`' . $column['Field'] . '`=VALUES(`' . $column['Field'] . '`)'; }, $columns)) . ";\n\n";
+            }
         }
         return $sql;
     }
@@ -183,7 +192,7 @@ class Service
 
         $thumbs_dir = $_POST['uploads_path'] . '/images/thumbs';
         if (!file_exists($thumbs_dir)) {
-            if (!mkdir($thumbs_dir, 0755, true)) {
+            if (!mkdir($thumbs_dir, 0775, true)) {
                 throw new \Exception('Failed to create uploads directory');
             }
         }
@@ -273,8 +282,6 @@ return [
 
   CREATE TABLE IF NOT EXISTS `' . $table_prefix . 'uploads` (
     `hash` VARCHAR(255) NOT NULL PRIMARY KEY,
-    `name` VARCHAR(255) NOT NULL,
-    `extension` VARCHAR(255),
     `image` TINYINT(1)
   )
   ' . $table_options . ';
@@ -323,6 +330,7 @@ return [
   CREATE TABLE IF NOT EXISTS `' . $table_prefix . 'model_attachments` (
     `model` INT(10) UNSIGNED NOT NULL,
     `attachment` VARCHAR(255) NOT NULL,
+    `name` VARCHAR(255) NOT NULL,
     UNIQUE KEY (
       `model`,
       `attachment`
@@ -361,6 +369,7 @@ return [
   CREATE TABLE IF NOT EXISTS `' . $table_prefix . 'asset_attachments` (
     `asset` INT(10) UNSIGNED NOT NULL,
     `attachment` VARCHAR(255) NOT NULL,
+    `name` VARCHAR(255) NOT NULL,
     UNIQUE KEY (
       `asset`,
       `attachment`
@@ -504,7 +513,7 @@ return [
         if (empty($path)) {
             return false;
         }
-        return is_file($path) ? @unlink($path) : array_map('static::' . __FUNCTION__, glob($path . '/*')) == @rmdir($path); /**/
+        return is_file($path) ? @unlink($path) : array_map('static::' . __FUNCTION__, glob($path . '/*')) == @rmdir($path);
     }
 
 
@@ -847,11 +856,17 @@ return [
             $max_geometry = ['width' => 440, 'height' => 880]; // Max width in Edit Asset dialog
             $thumbnail_geometry = ['width' => 5 * 16, 'height' => 3 * 16]; // max-width: 3rem; max-height: 3rem;
 
-            $extension = 'jpg';
-            $filename = $hash . '.' . $extension;
-            $images_dir = Settings::get('uploads_path') .'/images';
-            $file_path = $images_dir . '/' . $filename;
-            $thumbnail_path = $images_dir . '/thumbs/' . $filename;
+            $filename = $hash . '.jpg';
+            $images_dir = Settings::get('uploads_path') .'/images/' . substr($hash, 0, 2);
+            if (!is_dir($images_dir)) {
+                mkdir($images_dir, 0775, true);
+            }
+            $thumbnail_dir = Settings::get('uploads_path') . '/images/thumbs/' . substr($hash, 0, 2);
+            if (!is_dir($thumbnail_dir)) {
+                mkdir($thumbnail_dir, 0775, true);
+            }
+            $thumbnail_path = $thumbnail_dir . '/' . $filename;
+            $image_path = $images_dir . '/' . $filename;
 
             $image = new \Imagick($file['tmp_name']);
             $image_geometry = $image->getImageGeometry();
@@ -863,7 +878,7 @@ return [
                 $height = min($image_geometry['height'], $max_geometry['height']);
                 $image->resizeImage($width, $height, \imagick::FILTER_SINC, 1, true);
             }
-            $image->writeImage($file_path);
+            $image->writeImage($image_path);
             if (
                 $image_geometry['width'] > $thumbnail_geometry['width']
                 || $image_geometry['height'] > $thumbnail_geometry['height']
@@ -878,28 +893,26 @@ return [
         } else if (!in_array($mime_type, Settings::get('mime_types'))) {
             throw new \Exception('Files of type ' . $mime_type . ' are not allowed');
         } else {
-            $extension = pathinfo($file['name'], PATHINFO_EXTENSION);
-            $filename = $hash . '.' . $extension;
-            if (!move_uploaded_file($file['tmp_name'], Settings::get('uploads_path') . '/' . $filename)) {
-                throw new \Exception('Failed to save upload: ' . $file['name']);
-            }
             $image = 0;
+        }
+        $dir = Settings::get('uploads_path') . '/' . substr($hash, 0, 2);
+        if (!is_dir($dir)) {
+            mkdir($dir, 0775, true);
+        }
+        if (!move_uploaded_file($file['tmp_name'], $dir . '/' . $hash)) {
+            throw new \Exception('Failed to save upload: ' . $file['name']);
         }
         static::executeStatement(
             '
   INSERT INTO `' . Settings::get('table_prefix') . 'uploads` (
     `hash`,
-    `name`,
-    `extension`,
     `image`
   )
-  VALUES (?, ?, ?, ?)
-  ON DUPLICATE KEY UPDATE `name` = `name`, `extension` = `extension`
+  VALUES (?, ?)
+  ON DUPLICATE KEY UPDATE `hash` = VALUES(`hash`)
            ',
            [
                ['value' => $hash, 'type' => \PDO::PARAM_STR],
-               ['value' => $file['name'], 'type' => \PDO::PARAM_STR],
-               ['value' => $extension, 'type' => \PDO::PARAM_STR],
                ['value' => $image, 'type' => \PDO::PARAM_INT]
            ]
         );
@@ -998,14 +1011,16 @@ return [
             '
         );
         while ($row = $stmt->fetch()) {
-            $filename = $row['hash'] . ($row['extension'] ? '.' . $row['extension'] : '');
-exit($filename);
+            $filename = substr($row['hash'], 0, 2) . '/' . $row['hash'];
             if ($row['image']) {
-                $thumbnail = Settings::get('uploads_path') . '/images/thumbs/' . $filename;
+                $thumbnail = Settings::get('uploads_path') . '/images/thumbs/' . $filename . '.jpg';
                 if (file_exists($thumbnail)) {
                     unlink($thumbnail);
                 }
-                $filename = 'images/' . $filename;
+                $image = Settings::get('uploads_path') . '/images/' . $filename . '.jpg';
+                if (file_exists($image)) {
+                    unlink($image);
+                }
             }
             $filename = Settings::get('uploads_path') . '/' . $filename;
             if (file_exists($filename)) {
@@ -1138,7 +1153,7 @@ exit($filename);
                 ['value' => $node['model'], 'type' => \PDO::PARAM_STR],
                 ['value' => $node['series'], 'type' => \PDO::PARAM_STR],
                 ['value' => $node['url'], 'type' => \PDO::PARAM_STR],
-                ['value' => $node['image'], 'type' => \PDO::PARAM_STR],
+                ['value' => $node['image'], 'type' => is_null($node['image']) ? \PDO::PARAM_NULL : \PDO::PARAM_STR],
                 ['value' => $node['id'], 'type' => \PDO::PARAM_INT]
             ]
         );
@@ -1197,16 +1212,17 @@ exit($filename);
         $values = [['value' => $id, 'type' => \PDO::PARAM_INT]];
         foreach ($attachments as $attachment) {
             $values[] = ['value' => $id, 'type' => \PDO::PARAM_INT];
-            $values[] = ['value' => $attachment, 'type' => \PDO::PARAM_STR];
+            $values[] = ['value' => $attachment['hash'], 'type' => \PDO::PARAM_STR];
+            $values[] = ['value' => $attachment['name'], 'type' => \PDO::PARAM_STR];
         }
 
         $stmt = static::executeStatement(
             '
   /* LOCK TABLES ' . $table . ' WRITE; */
   DELETE FROM ' . $table . ' WHERE `' . $table_prefix . '` = ?;
-  ' . (count($attachments) ? 'INSERT INTO ' . $table . ' (`' . $table_prefix . '`, `attachment`)
+  ' . (count($attachments) ? 'INSERT INTO ' . $table . ' (`' . $table_prefix . '`, `attachment`, `name`)
   VALUES
-    ' . implode(",\n", array_fill(0, count($attachments), '(?, ?)')) : '') . ';
+    ' . implode(",\n", array_fill(0, count($attachments), '(?, ?, ?)')) : '') . ';
   /* UNLOCK TABLES; */
             ',
             $values

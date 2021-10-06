@@ -36,55 +36,51 @@ $row['model_attributes'] = ISLE\ViewUtility::attributes('model', $row['model']);
 $row['asset_attachments'] = ISLE\ViewUtility::attachments('asset', $row['id']);
 $row['asset_attributes'] = ISLE\ViewUtility::attributes('asset', $row['id']);
 ?>
-<div class="d-flex">
-  <div>
 <?php
 if ($row['image']) {
     echo '
-    <img class="me-3" src="' . ISLE\Settings::get('web_root') . '/uploads/images/' . $row['image'] . '.jpg">';
+<img class="me-3 float-start" src="' . ISLE\Settings::get('web_root') . '/uploads/images/' . substr($row['image'], 0, 2) . '/' . $row['image'] . '.jpg">';
 }
 ?>
-  </div>
-  <div class="flex-grow-1">
-    <h5 class="border-bottom border-2 text-secondary">
-      Model Information
+<h5 class="border-bottom border-2 text-secondary">
+  Model Information
 <?php
 if ($_SESSION['user']['role'] >= ISLE\DataModels\Role::CONTRIBUTOR) {
     echo '
-        <button type="button" class="btn" data-node="model" data-id="' . $row['model'] . '" data-role="edit">
-          <i class="bi-pencil-square text-secondary"></i>
-        </button>';
+    <button type="button" class="btn" data-node="model" data-id="' . $row['model'] . '" data-role="edit">
+      <i class="bi-pencil-square text-secondary"></i>
+    </button>';
 }
 ?>
-    </h5>
-    <dl class="row">
-      <dt class="col-xl-2">Manufacturer</dt>
-      <dd class="col-xl-10"><?= $row['manufacturer']; ?></dd>
-      <dt class="col-xl-2">Model</dt>
-      <dd class="col-xl-10"><?= $row['model_name']; ?></dd>
-      <dt class="col-xl-2">Series</dt>
-      <dd class="col-xl-10"><?= $row['series']; ?></dd>
-      <dt class="col-xl-2">Description</dt>
-      <dd class="col-xl-10"><?= $row['description']; ?></dd>
+</h5>
+<dl class="row">
+  <dt class="col-xl-2">Manufacturer</dt>
+  <dd class="col-xl-10"><?= $row['manufacturer']; ?></dd>
+  <dt class="col-xl-2">Model</dt>
+  <dd class="col-xl-10"><?= $row['model_name']; ?></dd>
+  <dt class="col-xl-2">Series</dt>
+  <dd class="col-xl-10"><?= $row['series']; ?></dd>
+  <dt class="col-xl-2">Description</dt>
+  <dd class="col-xl-10"><?= $row['description']; ?></dd>
 <?php
 if ($row['url']) {
     echo '
-      <dt class="col-xl-2">URL</dt>
-      <dd class="col-xl-10"><a href="' . $row['url'] . '" target="_blank">' . $row['url'] . '<i class="bi-box-arrow-up-right ms-2"></i></a></dd>';
+  <dt class="col-xl-2">URL</dt>
+  <dd class="col-xl-10"><a href="' . $row['url'] . '" target="_blank">' . $row['url'] . '<i class="bi-box-arrow-up-right ms-2"></i></a></dd>';
 }
 if ($row['categories']) {
     echo '
-      <dt class="col-xl-2">Categories</dt>
-      <dd class="col-xl-10">';
+  <dt class="col-xl-2">Categories</dt>
+  <dd class="col-xl-10">';
     if (count($row['categories']) > 1) {
         echo '
-        <ul class="mb-0 list-unstyled">';
+    <ul class="mb-0 list-unstyled">';
         foreach ($row['categories'] as $category) {
             echo '
-          <li>' . $category . '</li>';
+      <li>' . $category . '</li>';
         }
         echo '
-        </ul>';
+    </ul>';
     } else {
         echo $row['categories'][0];
     }
@@ -92,22 +88,22 @@ if ($row['categories']) {
 }
 if ($row['model_attributes']) {
     echo '
-      <dt class="col-xl-2">Attributes</dt>
-      <dd class="col-xl-10">
-        <dl class="row mb-0 pt-1 bg-light rounded-pill">';
+  <dt class="col-xl-2">Attributes</dt>
+  <dd class="col-xl-10">
+    <dl class="row mb-0 pt-1 bg-light rounded-pill">';
     foreach ($row['model_attributes'] as $attribute) {
         echo '
-          <dt class="col-auto">' . $attribute['name'] . '</dt>
-          <dd class="col-auto">' . $attribute['value'] . '</dd>';
+      <dt class="col-auto">' . $attribute['name'] . '</dt>
+      <dd class="col-auto">' . $attribute['value'] . '</dd>';
     }
     echo '
-        </dl>
-      </dd>';
+    </dl>
+  </dd>';
 }
 if ($row['model_attachments']) {
     echo '
-      <dt class="col-xl-2">Attachments</dt>
-      <dd class="col-xl-10">';
+  <dt class="col-xl-2">Attachments</dt>
+  <dd class="col-xl-10">';
     ISLE\ViewUtility::listAttachments($row['model_attachments']);
 }
 ?>
@@ -117,19 +113,19 @@ if ($row['model_attachments']) {
 <?php
 if ($_SESSION['user']['role'] >= ISLE\DataModels\Role::CONTRIBUTOR) {
     echo '
-        <button type="button" class="btn" data-node="asset" data-id="' . $row['id'] . '" data-role="edit">
-          <i class="bi-pencil-square text-secondary"></i>
-        </button>';
+    <button type="button" class="btn" data-node="asset" data-id="' . $row['id'] . '" data-role="edit">
+      <i class="bi-pencil-square text-secondary"></i>
+   </button>';
 }
 ?>
-    </h5>
-    <dl class="row">
-      <dt class="col-xl-2">Serial</dt>
-      <dd class="col-xl-10"><?= $row['serial']; ?></dd>
-      <dt class="col-xl-2">Home Location</dt>
-      <dd class="col-xl-10"><?= $row['location']; ?></dd>
-      <dt class="col-xl-2">Status</dt>
-      <dd class="col-xl-10" data-id="<?= $row['id']; ?>">
+</h5>
+<dl class="row">
+  <dt class="col-xl-2">Serial</dt>
+  <dd class="col-xl-10"><?= $row['serial']; ?></dd>
+  <dt class="col-xl-2">Home Location</dt>
+  <dd class="col-xl-10"><?= $row['location']; ?></dd>
+  <dt class="col-xl-2">Status</dt>
+  <dd class="col-xl-10" data-id="<?= $row['id']; ?>">
 <?php
 $last_transaction = ISLE\Service::executeStatement(
     '
@@ -155,15 +151,15 @@ if (
     echo 'Idle';
     if ($_SESSION['user']['role'] >= ISLE\DataModels\Role::USER) {
         echo '
-        <button class="btn btn-sm btn-primary ms-2" data-transact="' . ISLE\DataModels\TransactionType::CHECK_OUT . '">
-          <i class="bi-arrow-up-circle me-1"></i>Check-out
-        </button>';
+    <button class="btn btn-sm btn-primary ms-2" data-transact="' . ISLE\DataModels\TransactionType::CHECK_OUT . '">
+      <i class="bi-arrow-up-circle me-1"></i>Check-out
+    </button>';
     }
     if ($_SESSION['user']['role'] >= ISLE\DataModels\Role::ADMINISTRATOR) {
         echo '
-        <button class="btn btn-sm btn-danger ms-2" data-transact="' . ISLE\DataModels\TransactionType::RESTRICT . '">
-          <i class="bi-lock me-1"></i>Restrict
-        </button>';
+    <button class="btn btn-sm btn-danger ms-2" data-transact="' . ISLE\DataModels\TransactionType::RESTRICT . '">
+      <i class="bi-lock me-1"></i>Restrict
+    </button>';
     }
 } elseif ($last_transaction['type'] == ISLE\DataModels\TransactionType::CHECK_OUT) {
     if ($_SESSION['user']['id'] != $last_transaction['id']) {
@@ -179,17 +175,17 @@ if (
         || $_SESSION['user']['role'] >= ISLE\DataModels\Role::ADMINISTRATOR
     ) {
         echo '
-        <button class="btn btn-sm btn-warning ms-2" data-transact="' . ISLE\DataModels\TransactionType::CHECK_IN . '">
-          <i class="bi-arrow-down-circle me-1"></i>Check-in
-        </button>';
+    <button class="btn btn-sm btn-warning ms-2" data-transact="' . ISLE\DataModels\TransactionType::CHECK_IN . '">
+      <i class="bi-arrow-down-circle me-1"></i>Check-in
+    </button>';
     }
 } else { // ISLE\DataModelsTransactionType::RESTRICT
     echo '<span class="text-danger">Restricted</span>';
     if ($_SESSION['user']['role'] >= ISLE\DataModels\Role::ADMINISTRATOR) {
         echo '
-        <button class="btn btn-sm btn-danger ms-2" data-transact="' . ISLE\DataModels\TransactionType::UNRESTRICT . '">
-          <i class="bi-unlock me-1"></i>Unrestrict
-        </button>';
+    <button class="btn btn-sm btn-danger ms-2" data-transact="' . ISLE\DataModels\TransactionType::UNRESTRICT . '">
+      <i class="bi-unlock me-1"></i>Unrestrict
+    </button>';
     }
 }
 ?>
@@ -197,29 +193,27 @@ if (
 <?php
 if ($row['asset_attributes']) {
     echo '
-      <dt class="col-xl-2">Attributes</dt>
-      <dd class="col-xl-10">
-        <dl class="row mb-0 pt-2 bg-light rounded">';
+  <dt class="col-xl-2">Attributes</dt>
+  <dd class="col-xl-10">
+    <dl class="row mb-0 pt-2 bg-light rounded">';
     foreach ($row['asset_attributes'] as $attribute) {
         echo '
-          <dt class="col-auto">' . $attribute['name'] . '</dt>
-          <dd class="col">' . $attribute['value'] . '</dd>
-          <dd class="w-100 mb-0"></dd>';
+      <dt class="col-auto">' . $attribute['name'] . '</dt>
+      <dd class="col">' . $attribute['value'] . '</dd>
+      <dd class="w-100 mb-0"></dd>';
     }
     echo '
-        </dl>
-      </dd>';
+    </dl>
+  </dd>';
 }
 if ($row['asset_attachments']) {
     echo '
-      <dt class="col-xl-2">Attachments</dt>
-      <dd class="col-xl-10">';
+  <dt class="col-xl-2">Attachments</dt>
+  <dd class="col-xl-10">';
     ISLE\ViewUtility::listAttachments($row['asset_attachments']);
 }
 ?>
-    </dl>
-  </div>
-</div>
+</dl>
 <h5 class="border-bottom border-2 text-secondary">Transactions</h5>
 <?php
 $transaction_count = ISLE\Service::executeStatement(

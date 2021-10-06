@@ -5,7 +5,7 @@
 if ($_SESSION['user']['role'] >= ISLE\DataModels\Role::CONTRIBUTOR) {
     echo '
     <a href="#" data-form="manufacturerForm" class="btn btn-primary me-3">
-      <i class="bi-plus-lg me-2"></i>
+      <i class="bi-plus-lg me-1"></i>
       Add Manufacturer
     </a>';
 }
@@ -23,7 +23,10 @@ ISLE\ViewUtility::resultsHeader($count);
 ?>
     </div>
 <?php
-$sort_fields = ['name' => ['direction' => 'ASC', 'type' => 'alpha']];
+$sort_fields = [
+    'name' => ['direction' => 'ASC', 'type' => 'alpha'],
+    'assets' => ['direction' => 'ASC', 'type' => 'numeric']
+];
 if ($count) {
     echo '
     <div class="table-responsive">
@@ -32,15 +35,22 @@ if ($count) {
           <tr>
             <th scope="col"></th>
             <th scope="col">Name' . ISLE\ViewUtility::sortLink('name', $sort_fields) . '</th>
-            <th scope="col"></th>
+            <th scope="col">Assets' . ISLE\ViewUtility::sortLink('assets', $sort_fields) . '</th>
           </tr>
         </thead>
         <tbody>';
     $manufacturers = ISLE\Service::executeStatement(
         '
-  SELECT *
-  FROM `' . ISLE\Settings::get('table_prefix') . 'manufacturers`
+  SELECT
+    `manufacturers`.*,
+    SUM(CASE WHEN `assets`.`id` IS NOT NULL THEN 1 ELSE 0 END) AS `assets`
+  FROM `' . ISLE\Settings::get('table_prefix') . 'manufacturers` AS `manufacturers`
+  LEFT JOIN `' . ISLE\Settings::get('table_prefix') . 'models` AS `models`
+    ON `manufacturers`.`id` = `models`.`manufacturer`
+  LEFT JOIN `' . ISLE\Settings::get('table_prefix') . 'assets` AS `assets`
+    ON `models`.`id` = `assets`.`model`
   ' . $filter['clause'] . '
+  GROUP BY (`manufacturers`.`id`)
   ' . ISLE\ViewUtility::sortClause($sort_fields) . '
   ' . ISLE\ViewUtility::limitClause() . '
         ',
@@ -57,6 +67,7 @@ if ($count) {
             <td>' . htmlspecialchars($row['name']) . '</td>
             <td>
               <a class="btn btn-sm btn-info" href="' . ISLE\Settings::get('web_root') . '/assets?manufacturer=' . $row['id'] . '" title="Find Assets">
+                <span class="badge bg-secondary me-1">' . $row['assets'] . '</span>
                 <i class="bi-search"></i>
               </a>
             </td>

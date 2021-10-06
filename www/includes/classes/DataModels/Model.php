@@ -19,7 +19,8 @@ class Model extends Node
         $node['series'] = trim($node['series'] ?? null) ?: null;
         $node['url'] = trim($node['url'] ?? null) ?: null;
         $node['url'] = is_null($node['url']) ? null : \ISLE\Validate::url($node['url']);
-        $node['attachments'] = is_array($node['attachments'] ?? null) ? array_unique($node['attachments']) : [];
+        $node['image'] = $node['image'] ?: null;
+        parent::validateAttachments($node);
         parent::validateAttributes($node);
         $node['categories'] = ($node['categories'] ?? []);
         $node['categories'] = is_array($node['categories']) ? array_unique($node['categories']) : [];

@@ -6,7 +6,7 @@ if ($_SESSION['user']['role'] < ISLE\DataModels\Role::ADMINISTRATOR) {
 <div class="d-flex">
   <aside class="sidebar pe-3">
     <a href="#" class="btn btn-primary" data-form="userForm">
-      <i class="bi-plus-lg me-2"></i>
+      <i class="bi-plus-lg me-1"></i>
       Add User
     </a>
     <ul class="btn-toggle-nav list-unstyled my-2">
@@ -75,7 +75,8 @@ ISLE\ViewUtility::pager($count);
 $sort_fields = [
     'name' => ['direction' => 'ASC', 'type' => 'alpha'],
     'email' => ['direction' => 'ASC', 'type' => 'alpha'],
-    'role' => ['direction' => 'ASC', 'type' => 'alpha']
+    'role' => ['direction' => 'ASC', 'type' => 'alpha'],
+    'assets' => ['direction' => 'ASC', 'type' => 'numeric']
 ];
 if ($count) {
     echo '
@@ -87,21 +88,27 @@ if ($count) {
             <th scope="col">Name' . ISLE\ViewUtility::sortLink('name', $sort_fields) . '</td>
             <th scope="col">Email' . ISLE\ViewUtility::sortLink('email', $sort_fields) . '</td>
             <th scope="col">Role' . ISLE\ViewUtility::sortLink('role', $sort_fields) . '</td>
-            <th scope="col"></td>
+            <th scope="col">Assets' . ISLE\ViewUtility::sortLink('assets', $sort_fields) . '</td>
           </tr>
         </thead>
         <tbody>';
-    $stmt = ISLE\Service::executeStatement(
-        '
-  SELECT
+    $stmt = ISLE\Service::executeStatement('
+ SELECT
     `users`.`id`,
     `users`.`name`,
     `users`.`email`,
-    `roles`.`name` AS `role`
-  FROM `' . ISLE\Settings::get('table_prefix') . 'users` AS `users`
-  LEFT JOIN `' . ISLE\Settings::get('table_prefix') . 'roles` AS `roles`
+    `roles`.`name` AS `role`,
+    SUM(CASE WHEN `last_transactions`.`asset` IS NOT NULL THEN 1 ELSE 0 END) AS `assets`
+  FROM `users` AS `users`
+  LEFT JOIN `roles` AS `roles`
     ON `users`.`role` = `roles`.`id`
+  LEFT JOIN `transactions` AS `transactions`
+    ON `users`.`id` = `transactions`.`user`
+  LEFT JOIN (SELECT `asset`, MAX(`ts`) AS `ts` FROM `transactions` GROUP BY `asset`) AS `last_transactions`
+    ON `transactions`.`asset` = `last_transactions`.`asset`
+    AND `transactions`.`ts` = `last_transactions`.`ts`
   ' . $filter['clause'] . '
+  GROUP BY `users`.`id`
   ' . ISLE\ViewUtility::sortClause($sort_fields) . '
   ' . ISLE\ViewUtility::limitClause() . '
         ',
@@ -116,6 +123,7 @@ if ($count) {
             <td>' . $row['role'] . '</td>
             <td>
               <a class="btn btn-sm btn-info" href="' . ISLE\Settings::get('web_root') . '/assets?user=' . $row['id'] . '" title="Find Assets">
+                <span class="badge bg-secondary me-1">' . $row['assets'] . '</span>
                 <i class="bi-search"></i>
               </a>
             </td>
