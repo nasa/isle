@@ -86,7 +86,7 @@ ob_start();
     <div class="invalid-feedback">Model is required</div>
   </div>
   <div class="form-floating">
-    <input id="manufacturer_name" type="text" name="manufacturer_name" class="form-control" data-autocomplete="manufacturers" data-target="manufacturer" value="<?= $row['manufacturer_name']; ?>" required> 
+    <input id="manufacturer_name" type="text" name="manufacturer_name" class="form-control singular" data-autocomplete="manufacturers" data-target="manufacturer" value="<?= $row['manufacturer_name']; ?>" required> 
     <input id="manufacturer" type="hidden" name="manufacturer" value="<?= $row['manufacturer']; ?>" required>
     <label for="manufacturer_name">Manufacturer</label>
     <div class="invalid-feedback">Manufacturer is required</div>
@@ -165,7 +165,7 @@ foreach ($row['attributes'] as $key => $attribute) {
 ?>
       </div>
       <div class="input-group mt-1">
-        <input type="text" class="form-control" name="attribute_names[]" data-autocomplete="attributes" data-target="attribute" placeholder="Attribute">
+        <input type="text" class="form-control singular" name="attribute_names[]" data-autocomplete="attributes" data-target="attribute" placeholder="Attribute">
         <input type="hidden" id="attribute" name="attributes[]">
         <input type="text" class="form-control" name="attribute_values[]" placeholder="Value">
         <div class="btn btn-primary" data-role="add"><i class="bi-plus-lg"></i></div>

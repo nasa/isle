@@ -209,7 +209,7 @@ return [
 ];
 "
         );
-        chmod(Settings::FILE, 0775);
+        chmod(Settings::FILE, 0664);
 
         static::createTables();
         $_POST['role'] = DataModels\Role::ADMINISTRATOR;

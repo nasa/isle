@@ -72,7 +72,7 @@ if ($count) {
         }
         echo '<td>';
         if ($row['image']) {
-            $web_path = ISLE\Settings::get('web_root') . '/uploads/images/thumbs/' . $row['image'] . '.jpg';
+            $web_path = ISLE\Settings::get('web_root') . '/uploads/images/thumbs/' . substr($row['image'], 0, 2) . '/' . $row['image'] . '.jpg';
             if ($row['image']) {
                 echo '<img src="' . $web_path . '">';
             }

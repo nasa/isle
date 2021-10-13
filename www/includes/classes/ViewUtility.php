@@ -416,7 +416,10 @@ class ViewUtility {
         static::pager($count);
         echo '
       <form class="ms-3" method="get" action="?' . static::buildQuery([], ['q', 'start']) . '">
-        <input type="text" class="form-control" name="q" placeholder="Search results" value="' . (static::queryParams()['q'] ?? '') . '" aria-label="Search results">
+        <div class="input-group">
+          <input type="search" class="form-control" name="q" placeholder="Search results" value="' . (static::queryParams()['q'] ?? '') . '" aria-label="Search results">
+          <button type="submit" class="btn btn-primary"><i class="bi-search"></i></button>
+        </div>
       </form>';
     }
 
@@ -543,7 +546,8 @@ class ViewUtility {
             <label for="name">Name</label>
           </div>
           <div class="form-floating">
-            <input type="text" name="parent_name" class="form-control" data-autocomplete="' . $tree . '" data-target="parent" value="' . ($_SESSION['post']['parent_name'] ?? ($nodes_by_id[$node['parent'] ?? null]['name'] ?? $nodes_by_id[1]['name'])) . '" required>
+            <input type="text" name="parent_name" class="form-control singular" style="padding-right: 2.625rem;" data-autocomplete="' . $tree . '" data-target="parent" value="' . ($_SESSION['post']['parent_name'] ?? ($nodes_by_id[$node['parent'] ?? null]['name'] ?? $nodes_by_id[1]['name'])) . '" required readonly>
+            <div class="btn text-secondary position-absolute bottom-0 start-0" data-role="clear"><i class="bi-x-lg"></i></div>
             <input type="hidden" id="parent" name="parent" value="' . ($_SESSION['post']['parent'] ?? ($node['id'] ?? 1)) . '">
             <label for="parent">Parent</label>
           </div>';

@@ -39,7 +39,7 @@ class ISLE {
       });
     });
     parentElement.querySelectorAll('.tagsinput .tag').forEach(element => {
-      element.addEventListener('change', function(event) {
+      element.addEventListener('change', event => {
         const source = element.closest('.tagsinput').querySelector('[data-target="tag"]');
         const tag = document.createElement('span');
         tag.classList.add('badge', 'bg-primary');
@@ -60,6 +60,36 @@ class ISLE {
     parentElement.querySelectorAll('.tagsinput [data-role="remove"]').forEach(element => {
       element.addEventListener('click', event => {
         element.closest('.badge').remove();
+      });
+    });
+
+    parentElement.querySelectorAll('input.singular[data-autocomplete][data-target]').forEach(element => {
+      element.addEventListener('change', event => {
+        element.readOnly = true;
+        const btn = document.createElement('div');
+        btn.classList.add('btn', 'text-secondary', 'position-absolute', 'bottom-0', 'start-0');
+        btn.style.zIndex = 4; // .input-group>.form-control:focus {z-index: 3}
+        btn.innerHTML = '<i class="bi-x-lg"></i>';
+        btn.addEventListener('click', event => {
+          element.value = '';
+          element.readOnly = false;
+          btn.remove();
+          const target = element.closest('form').querySelector(`#${element.dataset.target}`);
+          target.value = '';
+          target.dispatchEvent(new Event('change'));
+        });
+        element.insertAdjacentElement('afterend', btn);
+      });
+    });
+    parentElement.querySelectorAll('input.singular[data-autocomplete][data-target]~[data-role="clear"]').forEach(element => {
+      element.addEventListener('click', event => {
+        const input = element.parentElement.querySelector('.singular');
+        input.value = '';
+        input.readOnly = false;
+        element.remove();
+        const target = input.closest('form').querySelector(`#${input.dataset.target}`);
+        target.value = '';
+        target.dispatchEvent(new Event('change'));
       });
     });
 
@@ -196,7 +226,6 @@ class ISLE {
   }
 
   static autocomplete(element) {
-    const INITIAL_LOOKUP = true;
     const cache = {};
     element.autocomplete = 'off';
     element.parentNode.classList.add('dropdown');
@@ -207,16 +236,12 @@ class ISLE {
     const dropdown = new bootstrap.Dropdown(element);
     element.addEventListener('click', event => {
       if (dropdownElement.childElementCount == 0) {
-        if (INITIAL_LOOKUP) {
-          element.dispatchEvent(new Event('input'));
-        } else {
-          event.stopPropagation();
-          dropdown.hide();
-        }
+        event.stopPropagation();
+        dropdown.hide();
       }
     });
     element.addEventListener('input', event => {
-      if (element.value.length == 0 && !INITIAL_LOOKUP) {
+      if (element.value.length == 0) {
         dropdown.hide();
         return;
       }
@@ -233,6 +258,7 @@ class ISLE {
           dropdown.hide();
           return;
         }
+        cache[element.value] = [];
         dropdownElement.innerHTML = '';
         results.forEach(result => {
           const item = {
@@ -247,15 +273,18 @@ class ISLE {
           dropdownItem.addEventListener('click', event => {
             element.value = ISLE.template(`<p>${item.label}</p>`).innerText;
             if (element.dataset.hasOwnProperty('target')) {
-              const target = element.closest('form').querySelector(`#${element.dataset.target}`)
+              const target = element.closest('form').querySelector(`#${element.dataset.target}`);
               target.value = item.value;
               target.dispatchEvent(new Event('change'));
             }
+            dropdownElement.innerHTML = '';
             dropdown.hide();
+            element.setSelectionRange(0, 0);
+            element.focus();
           });
           dropdownElement.appendChild(dropdownItem);
+          cache[element.value].push(dropdownItem);;
         });
-        cache[element.value] = dropdownElement.childNodes;
         dropdown.show();
       });
     });
@@ -538,4 +567,5 @@ document.addEventListener('DOMContentLoaded', event => {
     });
   });
 
+  document.body.classList.remove('disabled');
 });

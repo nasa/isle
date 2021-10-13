@@ -107,7 +107,8 @@ if (!isset($_GET['type'])) {
 if ($_SESSION['user']['role'] >= ISLE\DataModels\Role::ADMINISTRATOR) {
     echo '
   <div class="form-floating">
-    <input type="text" name="user_name" class="form-control" data-autocomplete="users" data-target="user" value="' . htmlspecialchars($row['user_name']) . '">
+    <input type="text" name="user_name" class="form-control singular" data-autocomplete="users" data-target="user" value="' . htmlspecialchars($row['user_name']) . '" readonly required>
+    <div class="btn text-secondary position-absolute bottom-0 start-0" data-role="clear"><i class="bi-x-lg"></i></div>
     <input type="hidden" name="user" id="user" value="' . $row['user'] . '">
     <label for="user">User</label>
   </div>';
@@ -119,7 +120,8 @@ if ($_SESSION['user']['role'] >= ISLE\DataModels\Role::ADMINISTRATOR) {
 if ($row['type'] == ISLE\DataModels\TransactionType::CHECK_OUT) {
     echo '
   <div class="form-floating">
-    <input id="location_name" type="text" name="location_name" class="form-control" data-autocomplete="locations" data-target="location" value="' . $row['location_name'] . '" required>
+    <input id="location_name" type="text" name="location_name" class="form-control singular" data-autocomplete="locations" data-target="location" value="' . $row['location_name'] . '"' . ($row['location'] ? ' readonly' : '') . ' required>
+    ' . ($row['location'] ? '<div class="btn text-secondary position-absolute bottom-0 start-0" data-role="clear"><i class="bi-x-lg"></i></div>' : '') . '
     <label for="location_name">Location</label>
     <div class="invalid-feedback">Required</div>
   </div>

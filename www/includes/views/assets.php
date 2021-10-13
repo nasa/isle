@@ -18,8 +18,8 @@ if ($_SESSION['user']['role'] >= ISLE\DataModels\Role::CONTRIBUTOR) {
           <ul class="btn-toggle-nav list-unstyled">
 <?php
 $states = [
-    'Available',
-    'Out',
+    'Idle',
+    'Checked Out',
     'Restricted'
 ];
 foreach ($states as $state) {
@@ -49,7 +49,7 @@ $filter = ['clause' => 'WHERE 1', 'params' => []];
 $query_params = ISLE\ViewUtility::queryParams();
 if (isset($query_params['state'])) {
     switch ($query_params['state']) {
-        case 'Out':
+        case 'Checked Out':
             $types = ISLE\DataModels\TransactionType::CHECK_OUT;
             break;
         case 'Restricted':
@@ -128,7 +128,7 @@ if (isset($query_params['q'])) {
 }
 if (isset($query_params['user'])) {
     if ($query_params['user'] != $_SESSION['user']['id'] && $_SESSION['user']['role'] < ISLE\DataModels\Role::ADMINISTRATOR) {
-        throw Exception('User is unauthorized to filter by other users.');
+        throw new Exception('You are unauthorized to filter by other users.');
     }
     $filter['clause'] .= ' AND `users`.`id` = ? AND `transactions`.`type` = 1';
     $filter['params'][] = ['value' => $query_params['user'], 'type' => \PDO::PARAM_INT];
@@ -380,9 +380,10 @@ if ($count) {
             <td>';
         switch ($row['transaction_type']) {
             case ISLE\DataModels\TransactionType::CHECK_OUT:
-                if ($_SESSION['user']['role'] >= ISLE\DataModels\Role::USER && $row['user_id'] == $_SESSION['user']['id']) {
-                    $in_returns = in_array($row['id'], $_SESSION['returns']);
-                    echo '
+                if ($_SESSION['user']['role'] >= ISLE\DataModels\Role::USER) {
+                    if ($row['user_id'] == $_SESSION['user']['id']) {
+                        $in_returns = in_array($row['id'], $_SESSION['returns']);
+                        echo '
               <button class="btn btn-sm btn-warning" title="Check-in" data-transact="' . ISLE\DataModels\TransactionType::CHECK_IN . '">
                 <i class="bi-arrow-down-circle me-1"></i>Check-in
               </button>
@@ -394,9 +395,18 @@ if ($count) {
               <button class="btn btn-sm btn-danger' . ($in_returns ? '' : ' d-none') . '" title="Remove from Returns" data-role="remove" data-cart="returns">
                 <i class="bi-cart-dash"></i>
               </button>';
+                    } else {
+                        echo '
+              <span title="' . $row['user_name'] . ' until ' . strftime('%x', DateTime::createFromFormat('Y-m-d', $row['returning'])->getTimestamp()) . '">Checked Out</span>
+            </td>
+            <td>
+              <a class="btn btn-secondary btn-sm" href="mailto:' . $row['user_email'] . '" target="_blank" title="' . $row['user_name'] . '"><i class="bi-envelope"></i></a>';
+                    }
                 } else {
                     echo '
-              Out to <a href="mailto:' . $row['user_email'] . '" target="_blank">' . $row['user_name'] . '</a> until ' . strftime('%x', DateTime::createFromFormat('Y-m-d', $row['returning'])->getTimestamp());
+              <span>In Use</span>
+            </td>
+            <td>';
                 }
                 break;
             case ISLE\DataModels\TransactionType::RESTRICT:
@@ -427,7 +437,9 @@ if ($count) {
                 <i class="bi-cart-dash"></i>
               </button>';
                 } else {
-                    echo 'Idle';
+                    echo 'Idle
+            </td>
+            <td>';
                 }
                 break;
         }

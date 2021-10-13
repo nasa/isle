@@ -131,6 +131,7 @@ $last_transaction = ISLE\Service::executeStatement(
     '
   SELECT
     `transactions`.`type`,
+    `transactions`.`returning`,
     `users`.*
   FROM `' . ISLE\Settings::get('table_prefix') . 'transactions` AS `transactions`
   LEFT JOIN `' . ISLE\Settings::get('table_prefix') . 'users` AS `users`
@@ -162,10 +163,15 @@ if (
     </button>';
     }
 } elseif ($last_transaction['type'] == ISLE\DataModels\TransactionType::CHECK_OUT) {
-    if ($_SESSION['user']['id'] != $last_transaction['id']) {
-        echo 'Out to <a href="mailto:' . $last_transaction['email'] . '" target="_blank">' . $last_transaction['name'] . '</a>';
-    } else {
-        echo 'Checked-out';
+    echo 'Checked out';
+    if ($_SESSION['user']['role'] >= ISLE\DataModels\Role::USER) {
+        if ($_SESSION['user']['id'] == $last_transaction['id']) {
+          echo ' to you';
+        } else {
+          echo ' by <a href="mailto:' . $last_transaction['email'] . '" target="_blank">' . $last_transaction['name'] . '</a>';
+        }
+        $due_date = DateTime::createFromFormat('Y-m-d', $last_transaction['returning']);
+        echo ' until <span' . ($due_date < new DateTime('today') ? ' class="text-danger" title="Overdue"' : '') . '>' . strftime('%x', $due_date->getTimestamp()) . '</span>';
     }
     if (
         (
@@ -214,28 +220,30 @@ if ($row['asset_attachments']) {
 }
 ?>
 </dl>
-<h5 class="border-bottom border-2 text-secondary">Transactions</h5>
 <?php
-$transaction_count = ISLE\Service::executeStatement(
-    '
+if ($_SESSION['user']['role'] >= ISLE\DataModels\Role::USER) {
+    echo '
+<h5 class="border-bottom border-2 text-secondary">Transactions</h5>';
+    $transaction_count = ISLE\Service::executeStatement(
+        '
   SELECT COUNT(*)
   FROM `' . ISLE\Settings::get('table_prefix') . 'transactions` AS `transactions`
   WHERE `asset` = ?
-    ',
-        [['value' => $row['id'], 'type' => PDO::PARAM_INT]]
-)->fetchColumn();
-if ($transaction_count) {
-  $sort_fields = [
-    'ts' => ['direction' => 'DESC', 'type' => 'numeric'],
-    'type' => ['direction' => 'ASC', 'type' => 'alpha'],
-    'user_name' => ['direction' => 'ASC', 'type' => 'alpha'],
-    'returning' => ['direction' => 'ASC', 'type' => 'numeric'],
-    'notes' => ['direction' => 'ASC', 'type' => 'alpha']
-  ];
-    echo '
+        ',
+            [['value' => $row['id'], 'type' => PDO::PARAM_INT]]
+    )->fetchColumn();
+    if ($transaction_count) {
+      $sort_fields = [
+        'ts' => ['direction' => 'DESC', 'type' => 'numeric'],
+        'type' => ['direction' => 'ASC', 'type' => 'alpha'],
+        'user_name' => ['direction' => 'ASC', 'type' => 'alpha'],
+        'returning' => ['direction' => 'ASC', 'type' => 'numeric'],
+        'notes' => ['direction' => 'ASC', 'type' => 'alpha']
+      ];
+        echo '
 <div class="d-flex">';
-    ISLE\ViewUtility::pager($transaction_count);
-    echo '
+        ISLE\ViewUtility::pager($transaction_count);
+        echo '
 </div>
 <div class="table-responsive">
   <table class="table table-striped table-hover">
@@ -249,8 +257,8 @@ if ($transaction_count) {
       </tr>
     </thead>
     <tbody>';
-    $stmt = ISLE\Service::executeStatement(
-        '
+        $stmt = ISLE\Service::executeStatement(
+            '
   SELECT
     `transactions`.`ts`,
     `transaction_types`.`name` AS `type`,
@@ -265,11 +273,11 @@ if ($transaction_count) {
   WHERE `asset` = ?
   ' . ISLE\ViewUtility::sortClause($sort_fields) . '
   ' . ISLE\ViewUtility::limitClause() . '
-        ',
-        [['value' => $row['id'], 'type' => PDO::PARAM_INT]]
-    );
-    while ($transaction = $stmt->fetch()) {
-        echo '
+            ',
+            [['value' => $row['id'], 'type' => PDO::PARAM_INT]]
+        );
+        while ($transaction = $stmt->fetch()) {
+            echo '
       <tr>
         <td>' . $transaction['ts'] . '</td>
         <td>' . ucfirst(strtolower(str_replace('_', '-', $transaction['type']))) . '</td>
@@ -277,12 +285,13 @@ if ($transaction_count) {
         <td>' . $transaction['returning'] . '</td>
         <td>' . $transaction['notes'] . '</td>
       </tr>';
-    }
-    echo '
+        }
+        echo '
     </tbody>
   </table>
 </div>';
-} else {
-    echo '<div class="fst-italic mb-4">No transactions found</div>';
+    } else {
+        echo '<div class="fst-italic mb-4">No transactions found</div>';
+    }
 }
 ?>

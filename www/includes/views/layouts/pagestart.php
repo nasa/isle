@@ -2,7 +2,7 @@
 <html lang="en" class="h-100">
   <head>
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <link rel="icon" href="<?= ISLE\Settings::get('web_root'); ?>/favicon.svg" type="image/svg+xml" />
+    <link rel="icon" href="<?= ISLE\Settings::get('web_root'); ?>/isle.svg" type="image/svg+xml" />
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.0.0/dist/css/bootstrap.min.css" rel="stylesheet" integrity="sha384-wEmeIV1mKuiNpC+IOBjI7aAzPcEZeedi5yW5f2yOq55WWLwNGmvvx4Um1vskeMj0" crossorigin="anonymous">
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.5.0/font/bootstrap-icons.css" integrity="sha256-PDJQdTN7dolQWDASIoBVrjkuOEaI137FI15sqI3Oxu8=" crossorigin="anonymous">
     <link href="<?= ISLE\Settings::get('web_root'); ?>/styles/main.css" rel="stylesheet">
@@ -11,12 +11,12 @@
 <?php
 flush(); /* Allows the browser to start getting content while the server is still loading the rest of the page. http://developer.yahoo.com/performance/rules.html#page-nav */
 ?>
-  <body class="d-flex flex-column h-100">
+  <body class="d-flex flex-column h-100 disabled">
     <header>
       <nav class="navbar navbar-expand-lg navbar-dark fixed-top bg-dark">
         <div class="container-fluid">
           <a class="navbar-brand d-flex" href="<?= ISLE\Settings::get('web_root'); ?>/">
-            <h3 class="mb-0">
+            <h3 class="d-flex align-items-center mb-0">
 <?php
 $logo = ISLE\Settings::get('logo');
 if ($logo) {
@@ -82,7 +82,7 @@ if (isset($_SESSION['user']['role']) && $_SESSION['user']['role'] >= ISLE\DataMo
             </ul>
           </div>
           <form class="d-flex" method="get">
-            <input type="text" name="q" class="form-control" placeholder="Search" aria-label="Search">
+            <input type="search" name="q" class="form-control" placeholder="Search" aria-label="Search">
           </form>';
 }
 if (isset($_SESSION['user']['role']) && $_SESSION['user']['role'] >= ISLE\DataModels\Role::USER) {

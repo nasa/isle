@@ -65,11 +65,8 @@ $count = ISLE\Service::executeStatement(
     ',
     $filter['params']
 )->fetchColumn();
-ISLE\ViewUtility::pager($count);
+ISLE\ViewUtility::resultsHeader($count);
 ?>
-      <form class="ms-3" method="get" action="?<?= ISLE\ViewUtility::buildQuery([], ['q']); ?>">
-        <input type="text" class="form-control" name="q" placeholder="Search results" aria-label="Search results" value="<?= $_GET['q'] ?? ''; ?>">
-      </form>
     </div>
 <?php
 $sort_fields = [

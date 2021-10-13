@@ -32,15 +32,19 @@ while ($row = $stmt->fetch()) {
 <?php
 $filter['clause'] = ' WHERE 1';
 $filter['params'] = [];
-if (isset($_GET['type'])) {
+if ($_GET['type'] ?? false) {
     $filter['clause'] .= ' AND `transaction_types`.`id` = ?';
     $filter['params'][] = ['value' => $_GET['type'], 'type' => PDO::PARAM_INT];
 }
-if (isset($_GET['user'])) {
+if ($_GET['user'] ?? false) {
     $filter['clause'] .= ' AND `users`.`id` = ?';
     $filter['params'][] = ['value' => $_GET['user'], 'type' => PDO::PARAM_INT];
 }
-if (isset($_GET['q'])) {
+if ($_GET['model'] ?? false) {
+    $filter['clause'] .= ' AND `models`.`id` = ?';
+    $filter['params'][] = ['value' => $_GET['model'], 'type' => PDO::PARAM_INT];
+}
+if ($_GET['q'] ?? false) {
     $filter['clause'] .= '
   AND (
     `ts` LIKE ?
@@ -102,9 +106,26 @@ $count = ISLE\Service::executeStatement(
 ISLE\ViewUtility::pager($count);
 ?>
       <form class="d-flex ms-3" method="get" action="?<?= ISLE\ViewUtility::buildQuery([], ['q', 'users[]']); ?>">
-        <input type="text" class="form-control" name="q" placeholder="Search results" aria-label="Search results">
-        <input type="text" class="form-control ms-3" name="user_name" data-autocomplete="users" data-target="user" placeholder="Filter by user" value="<?= htmlspecialchars($_GET['user_name'] ?? ''); ?>">
-        <input type="hidden" id="user" name="user" value="<?= htmlspecialchars($_GET['user'] ?? ''); ?>">
+        <div class="input-group">
+          <input type="search" class="form-control" name="q" placeholder="Search results" aria-label="Search results" value="<?= $_GET['q'] ?? '' ?>">
+          <button type="submit" class="btn btn-primary"><i class="bi-search"></i></button>
+        </div>
+        <div class="input-group ms-3">
+          <input type="text" class="form-control singular" name="user_name" data-autocomplete="users" data-target="user" placeholder="Filter by user" value="<?= htmlspecialchars($_GET['user_name'] ?? ''); ?>"<?= ($_GET['user_name'] ?? false) ? ' readonly' : '' ?>>
+          <?= ($_GET['user_name'] ?? false) ? '<div class="btn text-secondary position-absolute bottom-0 start-0" data-role="clear"><i class="bi-x-lg"></i></div>' : '' ?>
+          <input type="hidden" id="user" name="user" value="<?= htmlspecialchars($_GET['user'] ?? ''); ?>">
+          <div class="input-group-text">
+            <i class="bi-person-circle"></i>
+          </div>
+        </div>
+        <div class="input-group ms-3">
+          <input type="text" class="form-control singular" name="model_name" data-autocomplete="models" data-target="model" placeholder="Filter by model" value="<?= htmlspecialchars($_GET['model_name'] ?? ''); ?>"<?= ($_GET['model_name'] ?? false) ? ' readonly' : '' ?>>
+          <?= ($_GET['model_name'] ?? false) ? '<div class="btn text-secondary position-absolute bottom-0 start-0" data-role="clear"><i class="bi-x-lg"></i></div>' : '' ?>
+          <input type="hidden" id="model" name="model" value="<?= htmlspecialchars($_GET['model'] ?? ''); ?>">
+          <div class="input-group-text">
+            <i class="bi-box"></i>
+          </div>
+        </div>
       </form>
     </div>
 <?php

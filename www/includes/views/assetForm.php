@@ -79,7 +79,7 @@ ob_start();
   <input type="hidden" name="csrfToken" value="<?= $_SESSION['csrfToken']; ?>">
   <?= isset($row['id']) ? '<input type="hidden" name="id" value="' . $row['id'] . '">' : ''; ?>
   <div class="form-floating">
-    <input id="model_description" type="text" name="model_description" class="form-control" data-autocomplete="models" data-target="model" value="<?= $row['model_description']; ?>" required>
+    <input id="model_description" type="text" name="model_description" class="form-control singular" data-autocomplete="models" data-target="model" value="<?= $row['model_description']; ?>" required>
     <input id="model" type="hidden" name="model" value="<?= $row['model']; ?>" required>
     <label for="model_description">Model</label>
     <div class="invalid-feedback">Model is required</div>
@@ -90,7 +90,7 @@ ob_start();
     <div class="invalid-feedback">Serial is required</div>
   </div>
   <div class="form-floating mb-3">
-    <input id="location_name" type="text" name="location_name" class="form-control" data-autocomplete="locations" data-target="location" value="<?= $_SESSION['post']['location_name'] ?? ($row['location_name'] ?? ''); ?>" required>
+    <input id="location_name" type="text" name="location_name" class="form-control singular" data-autocomplete="locations" data-target="location" value="<?= $_SESSION['post']['location_name'] ?? ($row['location_name'] ?? ''); ?>" required>
     <input id="location" type="hidden" name="location" value="<?= $_SESSION['post']['location'] ?? ($row['location'] ?? ''); ?>" required>
     <label for="location_name">Home Location</label>
     <div class="invalid-feedback">Home location is required</div>
@@ -135,7 +135,7 @@ foreach ($row['attributes'] as $key => $attribute) {
 ?>
       </div>
       <div class="input-group mt-1">
-        <input type="text" class="form-control" name="attribute_names[]" data-autocomplete="attributes" data-target="attribute" placeholder="Attribute">
+        <input type="text" class="form-control singular" name="attribute_names[]" data-autocomplete="attributes" data-target="attribute" placeholder="Attribute">
         <input type="hidden" id="attribute" name="attributes[]">
         <input type="text" class="form-control" name="attribute_values[]" placeholder="Value">
         <div class="btn btn-primary" data-role="add"><i class="bi-plus-lg"></i></div>

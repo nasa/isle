@@ -1,3 +1,9 @@
+body.disabled {
+  cursor: wait;
+}
+body.disabled * {
+  pointer-events: none;
+}
 .navbar-brand h3 {
   margin-top: -0.2rem; /* Vertically centers */
 }
@@ -12,6 +18,10 @@
 img[src*="/images/thumbs/"] {
   max-height: 3rem;
   max-width: 5rem;
+}
+
+.singular:read-only {
+  padding-left: 2.625rem;
 }
 
 /* Node table formatting */

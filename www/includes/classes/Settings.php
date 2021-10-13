@@ -29,7 +29,7 @@ class Settings
                     'menu' => function() {},
                     'pageend' => function() {}
                 ],
-                'logo' => '',
+                'logo' => $web_root . '/isle.svg',
                 'mime_types' => ['application/pdf'],
                 'results_per_page' => 50,
                 'table_prefix' => '',
