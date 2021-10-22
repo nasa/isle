@@ -8,7 +8,7 @@ body.disabled * {
   margin-top: -0.2rem; /* Vertically centers */
 }
 .navbar-brand img {
-  max-height: calc(1.3rem + .6vw); /* .h3 font-size */
+  height: calc(1.3rem + .6vw); /* .h3 font-size */
 }
 
 .btn {
@@ -41,12 +41,10 @@ img[src*="/images/thumbs/"] {
 table[data-node="asset"] td:nth-last-child(2) .btn {
   width: 100%;
 }
-table[data-node="asset"] td:nth-last-child(2) .btn i {
-  float: left;
-}
 table[data-node="asset"] td:nth-child(2),
-table[data-node="asset"] td:nth-last-child(-n+3),
-table[data-node="model"] td:nth-child(2) {
+table[data-node="asset"] > * > tr > *:nth-last-child(-n+4),
+table[data-node="model"] td:nth-child(2),
+table[data-node="model"] > * > tr > *:nth-last-child(2) {
   text-align: center;
 }
 table[data-node="transaction"] td:nth-child(n+2):nth-child(-n+4) {

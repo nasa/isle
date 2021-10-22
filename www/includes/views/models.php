@@ -39,8 +39,8 @@ if ($count) {
             <th role="col"></th>
             <th role="col"></th>
             <th role="col">Manufacturer' . ISLE\ViewUtility::sortLink('manufacturer', $sort_fields). '</th>
-            <th role="col">Model' . ISLE\ViewUtility::sortLink('model', $sort_fields). '</th>
             <th role="col">Series' . ISLE\ViewUtility::sortLink('series', $sort_fields). '</th>
+            <th role="col">Model' . ISLE\ViewUtility::sortLink('model', $sort_fields). '</th>
             <th role="col">Description' . ISLE\ViewUtility::sortLink('description', $sort_fields). '</th>
             <th role="col">URL</th>
             <th role="col">Assets' . ISLE\ViewUtility::sortLink('assets', $sort_fields). '</th>
@@ -61,7 +61,7 @@ if ($count) {
   ' . $filter['clause'] . '
   GROUP BY `models`.`id`
   ' . ISLE\ViewUtility::sortClause($sort_fields) . '
-  ' . ISLE\ViewUtility::limitClause() . '
+  ' . ISLE\ViewUtility::limitClause($count) . '
         ');
     while ($row = $stmt->fetch()) {
         echo '
@@ -79,13 +79,13 @@ if ($count) {
         }
         echo '  </td>
             <td>' . htmlspecialchars($row['manufacturer_name']) . '</td>
-            <td>' . htmlspecialchars($row['model']) . '</td>
             <td>' . htmlspecialchars($row['series']) . '</td>
+            <td>' . htmlspecialchars($row['model']) . '</td>
             <td>' . htmlspecialchars($row['description']) . '</td>
             <td>' . ($row['url'] ? '<a href="' . $row['url'] . '" target="_blank" class="btn btn-link" title="Open external URL"><i class="bi-globe2"></i></a>' : '') . '</td>
             <td>
-              <a href="' . ISLE\Settings::get('web_root') . '/assets?model=' . $row['id'] . '" class="btn btn-sm btn-info">
-                <span class="badge bg-secondary me-1">' . $row['assets'] . '</span>
+              <a href="' . ISLE\ViewUtility::buildUrl('assets') . '?model=' . $row['id'] . '" class="btn btn-sm btn-info">
+                <span class="badge bg-secondary me-1">' . ISLE\ViewUtility::format($row['assets']) . '</span>
                 <i class="bi-search"></i>
               </a>
             </td>

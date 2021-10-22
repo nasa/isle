@@ -68,8 +68,9 @@ if ($_POST) {
             $assets = [$_POST['asset']];
         }
         try {
+            $ids = [];
             foreach ($assets as $asset) {
-                ISLE\Service::addTransaction(array_merge($_POST, ['asset' => $asset]));
+                $ids[] = ISLE\Service::addTransaction(array_merge($_POST, ['asset' => $asset]));
                 switch ($_POST['type']) {
                     case ISLE\DataModels\TransactionType::CHECK_OUT:
                         $_SESSION['cart'] = array_diff($_SESSION['cart'], [$asset]);
@@ -83,6 +84,7 @@ if ($_POST) {
             $_SESSION['message']['type'] = 'success';
             $_SESSION['message']['text'] = 'Transaction added successfully';
             unset($_SESSION['post']);
+            ISLE\Settings::get('hooks')['transact']($ids);
         } catch (Exception $e) {
             $_SESSION['appendJS'] = 'ISLE.form(`method=html&html=transactionForm&type=' . $_POST['type'] . '`);';
             $_SESSION['post'] = $_POST;

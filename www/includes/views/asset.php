@@ -153,7 +153,7 @@ if (
     if ($_SESSION['user']['role'] >= ISLE\DataModels\Role::USER) {
         echo '
     <button class="btn btn-sm btn-primary ms-2" data-transact="' . ISLE\DataModels\TransactionType::CHECK_OUT . '">
-      <i class="bi-arrow-up-circle me-1"></i>Check-out
+      <i class="bi-upload me-2"></i>Check-out
     </button>';
     }
     if ($_SESSION['user']['role'] >= ISLE\DataModels\Role::ADMINISTRATOR) {
@@ -182,7 +182,7 @@ if (
     ) {
         echo '
     <button class="btn btn-sm btn-warning ms-2" data-transact="' . ISLE\DataModels\TransactionType::CHECK_IN . '">
-      <i class="bi-arrow-down-circle me-1"></i>Check-in
+      <i class="bi-download me-2"></i>Check-in
     </button>';
     }
 } else { // ISLE\DataModelsTransactionType::RESTRICT
@@ -272,7 +272,7 @@ if ($_SESSION['user']['role'] >= ISLE\DataModels\Role::USER) {
     ON `transactions`.`user` = `users`.`id`
   WHERE `asset` = ?
   ' . ISLE\ViewUtility::sortClause($sort_fields) . '
-  ' . ISLE\ViewUtility::limitClause() . '
+  ' . ISLE\ViewUtility::limitClause($transaction_count) . '
             ',
             [['value' => $row['id'], 'type' => PDO::PARAM_INT]]
         );

@@ -84,7 +84,7 @@ if (!$row['type']) {
 }
 ob_start();
 ?>
-<form action="<?= ISLE\Settings::get('web_root'); ?>/transactions" method="post" autocomplete="off" class="needs-validation">
+<form action="<?= ISLE\ViewUtility::buildUrl('transactions') ?>" method="post" autocomplete="off" class="needs-validation">
   <input type="hidden" name="csrfToken" value="<?= $_SESSION['csrfToken']; ?>">
   <input type="hidden" name="id" value="<?= $row['id']; ?>">
   <input type="hidden" name="type" value="<?= $row['type']; ?>">

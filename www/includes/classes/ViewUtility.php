@@ -7,6 +7,10 @@
 namespace ISLE;
 
 class ViewUtility {
+    
+    const NULL_LABEL = '-';
+
+    protected static $format_info;
     protected static $query_params;
 
     public static function alert($message)
@@ -16,11 +20,6 @@ class ViewUtility {
       ' . $message['text'] . '
       <button type="button" class="btn-close" data-bs-dismiss="alert" arialabel="close"></button>
     </div>';
-    }
-
-    public static function buildQuery($merge = [], $diff_keys = [])
-    {
-        return http_build_query(array_merge(array_diff_key(static::queryParams(), array_fill_keys($diff_keys, null)), $merge));
     }
 
     public static function attachments($node, $id)
@@ -77,6 +76,8 @@ class ViewUtility {
         <select id="attribute-' . $attribute['id'] . '" name="attributes[' . $attribute['id'] . '][]" class="form-select" multiple>';
             $values = Service::executeStatement(
                 '
+  SELECT NULL AS `value`
+  UNION
   SELECT DISTINCT `value`
   FROM `' . Settings::get('table_prefix') . 'model_attributes` AS `model_attributes`
   WHERE `attribute` = ?
@@ -92,11 +93,18 @@ class ViewUtility {
                 ]
             );
             $any_selected = false;
-            while ($value = $values->fetchColumn()) {
-                $selected = in_array($value, $_GET['attributes'][$attribute['id']] ?? []) ? ' selected' : '';
+            $filter = static::queryParams()['attributes'][$attribute['id']] ?? [];
+            $filter = is_array($filter) ? $filter : [];
+            while (($value = $values->fetchColumn()) !== false) {
+                $selected = in_array($value, $filter) ? ' selected' : '';
                 $any_selected = $any_selected || $selected;
-                echo '
+                if (is_null($value)) {
+                    echo '
+          <option class="fst-italic" value=""' . $selected . '>' . static::NULL_LABEL . '</option>';
+                } else {
+                    echo '
           <option' . $selected . '>' . htmlspecialchars($value) . '</option>';
+                }
             }
             echo '
         </select>
@@ -127,9 +135,9 @@ class ViewUtility {
     CONCAT(
       `manufacturers`.`name`,
       " ",
+      IF(ISNULL(`models`.`series`), "", CONCAT(`models`.`series`, " ")),
       `models`.`model`,
       " ",
-      IF(ISNULL(`models`.`series`), "", CONCAT("(", `models`.`series`, " Series) ")),
       `models`.`description`
     ) AS `label`
   FROM `' . Settings::get('table_prefix') . 'models` AS `models`
@@ -257,10 +265,61 @@ class ViewUtility {
     </ul>';
     }
 
-    public static function limitClause()
+    public static function buildQuery($merge = [], $diff_keys = [])
+    {
+        return http_build_query(static::diffAndMergeQuery($merge, $diff_keys));
+    }
+
+    public static function buildUrl($page, $id = '')
+    {
+        $url = Settings::get('web_root') . '/' . $page . (Settings::get('short_urls') ? '' : '.php');
+        $url .= ($id ? (Settings::get('short_urls') ? '/' : '?id=') : '') . $id;
+        return $url;
+    }
+
+    protected static function diffAndMergeQuery($merge = [], $diff_keys = [])
+    {
+        return array_merge(array_diff_key(static::queryParams(), array_fill_keys($diff_keys, null)), $merge);
+    }
+
+    public static function format($num)
+    {
+        if (!isset(static::$format_info)) {
+            static::$format_info = localeconv();
+        }
+        return number_format($num, 0, static::$format_info['decimal_point'], static::$format_info['thousands_sep']);
+    }
+
+    public static function hiddenQuery($merge = [], $diff_keys = [])
+    {
+        $params = static::diffAndMergeQuery($merge, $diff_keys);
+        foreach ($params as $key => $value) {
+            if (is_array($value)) {
+                foreach($value as $k => $val) {
+                    if (is_array($val)) {
+                        foreach ($val as $v) {
+                            echo '
+    <input type="hidden" name="' . $key . '[' . $k . '][]" value="' . $v. '">';
+                        }
+                    } else {
+                        echo '
+    <input type="hidden" name="' . $key . '[]" value="' . $val . '">';
+                    }
+                }
+            } else {
+              echo '
+    <input type="hidden" name="' . $key . '" value="' . $value . '">';
+            }
+        }
+    }
+
+    public static function limitClause($count)
     {
         $limit = Settings::get('results_per_page');
         $offset = (intval(static::queryParams()['page'] ?? 1) - 1) * $limit;
+        if ($offset >= $count) {
+            $offset = 0;
+        }
         return 'LIMIT ' . $offset . ', ' . $limit;
     }
 
@@ -329,10 +388,15 @@ class ViewUtility {
         $limit = Settings::get('results_per_page');
         $page = intval($query_params['page'] ?? 1);
         $start = ($page - 1) * $limit + 1;
+        if ($start > $count) {
+            $start = 1;
+        }
+        $first = min($count, $start);
+        $last = min($count, $start + $limit - 1);
         echo '
-<nav class="table-responsive">
+<nav>
   <ul class="pagination justify-content-center mb-0">
-    <li class="page-item disabled"><a class="page-link" href="#">' . min($count, $start) . ' - ' . min($count, $start + $limit - 1) . ' of ' . $count . '</a></li>';
+    <li class="page-item disabled text-nowrap"><a class="page-link" href="#">' . static::format($first) . ($first == $last ? '' : ' - ' . static::format($last)) . ' of ' . static::format($count) . '</a></li>';
         if ($count > 1) {
             if ($count > $limit) {
                 echo '
@@ -348,7 +412,7 @@ class ViewUtility {
                 for ($i = $min_page; $i <= $max_page; $i++) {
                     $active = $i == $page ? ' active' : '';
                    echo '
-    <li class="page-item' . $active . '"><a class="page-link" href="?' . static::buildQuery(['page' => $i]) . '">' . $i . '</a></li>';
+    <li class="page-item' . $active . '"><a class="page-link" href="?' . static::buildQuery(['page' => $i]) . '">' . static::format($i) . '</a></li>';
                 }
                 if ($max_page < $pages) {
                     echo '
@@ -368,7 +432,7 @@ class ViewUtility {
         $existing_sorts = explode(',', static::queryParams()['sort'] ?? '');
         $existing_sort = [];
         foreach ($existing_sorts as $sort) {
-            @list($field, $direction) = explode(' ', $sort);
+            @list($field, $direction) = explode(' ', $sort . ' ');
             $existing_sort[$field] = ['direction' => (strtoupper($direction ?? 'ASC') == 'ASC') ? 'ASC' : 'DESC'];
         }
         // Filter non-matching fields
@@ -387,13 +451,13 @@ class ViewUtility {
 
     protected static function recurseCollapsibleTree($tree, $nodes, $parents, $root_id = 1)
     {
-        $active_node = intval($_GET[$tree] ?? 1);
+        $active_node = intval(static::queryParams()[$tree] ?? 1);
         $expand = $nodes[$root_id]['left'] < $nodes[$active_node]['left'] && $nodes[$root_id]['right'] > $nodes[$active_node]['right'];
         $has_children = isset($parents[$root_id]);
         echo '
       <li>
         <button class="btn btn-toggle align-items-center rounded' . ($expand ? '' : ' collapsed') . ($has_children ? '" data-bs-toggle="collapse" data-bs-target="#' . $tree . '-' . $root_id . '" aria-expanded="' . ($expand ? 'true' : 'false') : ' invisible') . '"></button>
-        <a href="?' . static::buildQuery([$tree => $root_id], ['start']) . '" class="link-dark' . ($active_node == $root_id ? ' fw-bold' : '') . '">
+        <a href="?' . static::buildQuery([$tree => $root_id], ['page']) . '" class="link-dark' . ($active_node == $root_id ? ' fw-bold' : '') . '">
             ' . htmlspecialchars($nodes[$root_id]['name']) . '
         </a>';
         if ($has_children) {
@@ -415,7 +479,9 @@ class ViewUtility {
     {
         static::pager($count);
         echo '
-      <form class="ms-3" method="get" action="?' . static::buildQuery([], ['q', 'start']) . '">
+      <form class="ms-3" method="get">';
+        static::hiddenQuery([], ['q', 'page']);
+        echo '
         <div class="input-group">
           <input type="search" class="form-control" name="q" placeholder="Search results" value="' . (static::queryParams()['q'] ?? '') . '" aria-label="Search results">
           <button type="submit" class="btn btn-primary"><i class="bi-search"></i></button>
@@ -524,18 +590,20 @@ class ViewUtility {
         $nodes_by_id = [];
         $nodes_by_parent = [];
         while ($node = $stmt->fetch()) {
-            $match = $match || ($node['id'] ?? true) == ($_GET['id'] ?? false);
+            $match = $match || ($node['id'] ?? true) == (static::queryParams()['id'] ?? false);
             $nodes_by_id[$node['id']] = $node;
             $nodes_by_parent[$node['parent']][] = $node['id'];
         }
-        if (isset($_GET['id'])) {
+        if (isset(static::queryParams()['id'])) {
             if (!$match) {
-                throw new Exception($title . ' id [' . $_GET['id'] . '] does not exist!');
+                throw new Exception($title . ' id [' . static::queryParams()['id'] . '] does not exist!');
             }
-            $node = $nodes_by_id[$_GET['id']];
+            $node = $nodes_by_id[static::queryParams()['id']];
         } else {
             $node = [];
         }
+        $parent_id = $_SESSION['post']['parent'] ?? ($node['parent'] ?? 1);
+        $parent_name = $parent_id == 1 ? '' : ($_SESSION['post']['parent_name'] ?? ($nodes_by_id[$node['parent'] ?? null]['name'] ?? ''));
         ob_start();
         echo '
         <form action="" method="post" autocomplete="off" class="needs-validation" novalidate>
@@ -546,9 +614,9 @@ class ViewUtility {
             <label for="name">Name</label>
           </div>
           <div class="form-floating">
-            <input type="text" name="parent_name" class="form-control singular" style="padding-right: 2.625rem;" data-autocomplete="' . $tree . '" data-target="parent" value="' . ($_SESSION['post']['parent_name'] ?? ($nodes_by_id[$node['parent'] ?? null]['name'] ?? $nodes_by_id[1]['name'])) . '" required readonly>
-            <div class="btn text-secondary position-absolute bottom-0 start-0" data-role="clear"><i class="bi-x-lg"></i></div>
-            <input type="hidden" id="parent" name="parent" value="' . ($_SESSION['post']['parent'] ?? ($node['id'] ?? 1)) . '">
+            <input type="text" name="parent_name" class="form-control singular" data-autocomplete="' . $tree . '" data-target="parent" value="' . ($parent_name ? $parent_name . '" readonly' : '"') . '>
+            ' . ($parent_name ? '<div class="btn text-secondary position-absolute bottom-0 start-0" data-role="clear"><i class="bi-x-lg"></i></div>' : '') . '
+            <input type="hidden" id="parent" name="parent" value="' . $parent_id . '">
             <label for="parent">Parent</label>
           </div>';
         if (isset($_SESSION['post']['error'])) {
@@ -558,7 +626,7 @@ class ViewUtility {
         }
         echo '
         </form>';
-        static::modalWrapper((isset($_GET['id']) ? 'Edit' : 'Add') . ' ' . $title, ob_get_clean(), isset($_GET['id']));
+        static::modalWrapper((isset(static::queryParams()['id']) ? 'Edit' : 'Add') . ' ' . $title, ob_get_clean(), isset(static::queryParams()['id']));
     }
 
     public static function treePage($tree, $title)
@@ -619,7 +687,7 @@ class ViewUtility {
           </tr>
         </thead>
         <tbody>';
-            $start = isset($query_params['start']) ? intval($query_params['start']) - 1 : 0;
+            $start = isset($query_params['page']) ? intval($query_params['page']) - 1 : 0;
             $start = max(0, min(floor($count / Settings::get('results_per_page')), $start));
             $stmt = Service::executeStatement(
                 '
@@ -642,7 +710,7 @@ WHERE
   )
 GROUP BY `nodes`.`id`
 ' . static::sortClause($sort_fields) . '
-' . static::limitClause() . '
+' . static::limitClause($count) . '
                 ',
                 array_merge([['value' => $query_params[$tree] ?? 1, 'type' => \PDO::PARAM_INT]], $filter['params'])
             );
@@ -657,10 +725,10 @@ GROUP BY `nodes`.`id`
                     echo '<button type="button" data-role="edit" class="btn"><i class="bi-pencil-square"></i></button>';
                 }
                 echo '</td>
-            <td>' . $node['name'] . '</td>
+            <td>' . htmlspecialchars($node['name']) . '</td>
             <td>' . ($ancestry ?: '<span class="fst-italic text-secondary">(root ' . strtolower($title) . ')</span>') . '</td>
             <td>
-              <a class="btn btn-sm btn-info" href="' . Settings::get('web_root') . '/assets?' . strtolower($title) . '=' . $node['id'] . '">
+              <a class="btn btn-sm btn-info" href="' . static::buildUrl('assets') . '?' . strtolower($title) . '=' . $node['id'] . '">
                 <i class="bi-search"></i>
               </a>
             </td>

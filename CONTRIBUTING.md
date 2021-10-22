@@ -8,8 +8,8 @@ ISLE roughly follows the [Model-View-Controller](https://en.wikipedia.org/wiki/M
 * All other data: MySQL database tables
 
 ## Views
-* Location: `www/includes/views`
-* Views do not modify the Model, except for clearing `$_SESSION['message']`
+* Directory: `www/includes/views`
+* Views do not modify the Model, except for clearing `$_SESSION['message']` after it is displayed
 * Contain mostly HTML
 * Helper class: `www/includes/classes/ViewUtility.php`
 

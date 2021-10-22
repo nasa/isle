@@ -10,7 +10,7 @@ if (count($_SESSION[$cart]) == 0) {
 <div class="offcanvas offcanvas-end" tabindex="-1" aria-labelledby="offcanvasHeaderLabel">
   <div class="offcanvas-header">
     <h5 id="offcanvasHeaderLabel"><?= ucfirst($cart); ?></h5>
-    <button type="button" class="btn btn-<?= $cart == 'cart' ? 'primary' : 'warning'; ?> ms-auto"
+    <button type="button" class="btn btn-<?= $cart == 'cart' ? 'primary' : 'warning'; ?>"
       data-transact="<?= $cart == 'cart' ? ISLE\DataModels\TransactionType::CHECK_OUT : ISLE\DataModels\TransactionType::CHECK_IN; ?>" data-id="0">
       <i class="bi-arrow-<?= $cart == 'cart' ? 'up' : 'down'; ?>-circle me-1"></i>
       Check-<?= $cart == 'cart' ? 'out' : 'in'; ?>
@@ -48,7 +48,7 @@ if ($stmt) {
     <tr data-id="' . $asset['id'] . '">
       <td class="pb-3">';
         if (!empty($asset['image'])) {
-            $img_path = ISLE\Settings::get('web_root') . '/uploads/images/thumbs/' . $asset['image'] . '.jpg';
+            $img_path = ISLE\Settings::get('web_root') . '/uploads/images/thumbs/' . substr($asset['image'], 0, 2) . '/' . $asset['image'] . '.jpg';
             echo '<img class="float-start me-2"src="' . $img_path . '">';
         }
         echo '

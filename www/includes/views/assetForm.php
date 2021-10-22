@@ -75,11 +75,12 @@ if (isset($_GET['id'])) {
 }
 ob_start();
 ?>
-<form method="post" action="<?= ISLE\Settings::get('web_root') ?>/assets" enctype="multipart/form-data" autocomplete="off" class="needs-validation<?= isset($_SESSION['post']) ? ' was-validated' : ''; ?>" novalidate>
+<form method="post" action="<?= ISLE\ViewUtility::buildUrl('assets') ?>" enctype="multipart/form-data" autocomplete="off" class="needs-validation<?= isset($_SESSION['post']) ? ' was-validated' : ''; ?>" novalidate>
   <input type="hidden" name="csrfToken" value="<?= $_SESSION['csrfToken']; ?>">
   <?= isset($row['id']) ? '<input type="hidden" name="id" value="' . $row['id'] . '">' : ''; ?>
   <div class="form-floating">
-    <input id="model_description" type="text" name="model_description" class="form-control singular" data-autocomplete="models" data-target="model" value="<?= $row['model_description']; ?>" required>
+    <input id="model_description" type="text" name="model_description" class="form-control singular" data-autocomplete="models" data-target="model" value="<?= $row['model_description']; ?>" required<?= $row['model'] ? ' readonly' : '' ?>>
+    <?= $row['model'] ? '<div class="btn text-secondary position-absolute bottom-0 start-0" data-role="clear"><i class="bi-x-lg"></i></div>' : '' ?>
     <input id="model" type="hidden" name="model" value="<?= $row['model']; ?>" required>
     <label for="model_description">Model</label>
     <div class="invalid-feedback">Model is required</div>
@@ -90,7 +91,8 @@ ob_start();
     <div class="invalid-feedback">Serial is required</div>
   </div>
   <div class="form-floating mb-3">
-    <input id="location_name" type="text" name="location_name" class="form-control singular" data-autocomplete="locations" data-target="location" value="<?= $_SESSION['post']['location_name'] ?? ($row['location_name'] ?? ''); ?>" required>
+    <input id="location_name" type="text" name="location_name" class="form-control singular" data-autocomplete="locations" data-target="location" value="<?= $_SESSION['post']['location_name'] ?? ($row['location_name'] ?? ''); ?>" required<?= $row['location'] ? ' readonly' : '' ?>>
+    <?= $row['model'] ? '<div class="btn text-secondary position-absolute bottom-0 start-0" data-role="clear"><i class="bi-x-lg"></i></div>' : '' ?>
     <input id="location" type="hidden" name="location" value="<?= $_SESSION['post']['location'] ?? ($row['location'] ?? ''); ?>" required>
     <label for="location_name">Home Location</label>
     <div class="invalid-feedback">Home location is required</div>
@@ -116,8 +118,8 @@ while ($attribute = $stmt->fetch()) {
     echo '
         <div class="input-group my-1" title="Model Attribute">
           <input type="text" class="form-control" value="' . $attribute['name'] . '" readonly>
-          <input type="text" class="form-control" value="' . $attribute['value'] . '" readonly>
           <div class="btn btn-secondary disabled"><i class="bi-slash-lg"></i></div>
+          <input type="text" class="form-control" value="' . $attribute['value'] . '" readonly>
         </div>';
 }
 foreach ($row['attributes'] as $key => $attribute) {
@@ -126,7 +128,7 @@ foreach ($row['attributes'] as $key => $attribute) {
     }
     echo '
         <div class="input-group my-1">
-          <input type="text" class="form-control" name="attribute_names[]" value="' . $row['attribute_names'][$key] . '">
+          <input type="text" class="form-control" name="attribute_names[]" value="' . $row['attribute_names'][$key] . '" readonly>
           <input type="hidden" name="attributes[]" value="' . $attribute . '">
           <input type="text" class="form-control" name="attribute_values[]" value="' . $row['attribute_values'][$key] . '">
           <div class="btn btn-danger" data-role="remove"><i class="bi-x-lg"></i></div>

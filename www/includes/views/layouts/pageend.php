@@ -1,5 +1,5 @@
 <?php
-ISLE\Settings::get('hooks')['pageend']();
+ISLE\Settings::get('hooks')['page_end']();
 if (isset($_SESSION['message'])) {
     ISLE\ViewUtility::alert($_SESSION['message']);
     unset($_SESSION['message']);
@@ -14,7 +14,7 @@ if (isset($_SESSION['message'])) {
       </div>
       </div>
     </footer>
-    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.0.0/dist/js/bootstrap.bundle.min.js" integrity="sha384-p34f1UUtsS3wqzfto5wAAmdvj+osOnFyQFpp4Ua3gs/ZVWx6oOypYoCJhGGScy+8" crossorigin="anonymous"></script>
+    <?= ISLE\Settings::get('bs_js') ?>
     <script src="<?= ISLE\Settings::get('web_root'); ?>/scripts/main.js"></script>
     <script>
 window['web_root'] = '<?= ISLE\Settings::get('web_root'); ?>';

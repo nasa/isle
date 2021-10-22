@@ -2,6 +2,7 @@
 if ($_SESSION['user']['role'] < ISLE\DataModels\Role::ADMINISTRATOR) {
     throw new Exception('You are not authorized to view users');
 }
+$query_params = ISLE\ViewUtility::queryParams();
 ?>
 <div class="d-flex">
   <aside class="sidebar pe-3">
@@ -12,19 +13,19 @@ if ($_SESSION['user']['role'] < ISLE\DataModels\Role::ADMINISTRATOR) {
     <ul class="btn-toggle-nav list-unstyled my-2">
       <li>
         <button class="btn btn-toggle align-items-center rounded" data-bs-toggle="collapse" data-bs-target="#roles" aria-expanded="false"></button>
-        <a href="?<?= ISLE\ViewUtility::buildQuery([], ['role', 'start']); ?>" class="link-dark fw-bold">Roles</a>
-        <div class="roles ms-3 collapse" id="roles">
+        <a href="?<?= ISLE\ViewUtility::buildQuery([], ['role', 'page']); ?>" class="link-dark fw-bold">Roles</a>
+        <div class="roles ms-3 collapse<?= isset($query_params['role']) ? ' show' : '' ?>" id="roles">
           <ul class="btn-toggle-nav list-unstyled">
 <?php
 $stmt = ISLE\Service::executeStatement('
   SELECT * FROM `' . ISLE\Settings::get('table_prefix') . 'roles` ORDER BY `name`
 ');
 while ($row = $stmt->fetch()) {
-    $bold = (($_GET['role'] ?? null) == $row['id']) ? ' fw-bold' : '';
+    $bold = (($query_params['role'] ?? null) == $row['id']) ? ' fw-bold' : '';
     echo '
             <li>
               <button class="btn btn-toggle invisible"></button>
-              <a href="?' . ISLE\ViewUtility::buildQuery(['role' => $row['id']], ['start']) . '" class="link-dark' . $bold . '">
+              <a href="?' . ISLE\ViewUtility::buildQuery(['role' => $row['id']], ['page']) . '" class="link-dark' . $bold . '">
                 ' . $row['name'] . '
               </a>
             </li>';
@@ -40,11 +41,11 @@ while ($row = $stmt->fetch()) {
 <?php
 $filter['clause'] = ' WHERE 1';
 $filter['params'] = [];
-if (isset($_GET['role'])) {
+if (isset($query_params['role'])) {
     $filter['clause'] .= ' AND `users`.`role` = ?';
-    $filter['params'][] = ['value' => $_GET['role'], 'type' => PDO::PARAM_INT];
+    $filter['params'][] = ['value' => $query_params['role'], 'type' => PDO::PARAM_INT];
 }
-if (isset($_GET['q'])) {
+if (isset($query_params['q'])) {
     $filter['clause'] .= '
   AND (
     `users`.`name` LIKE ?
@@ -52,10 +53,10 @@ if (isset($_GET['q'])) {
     OR `users`.`email` LIKE ?
     OR `users`.`email` LIKE ?
   )';
-    $filter['params'][] = ['value' => $_GET['q'] . '%', 'type' => PDO::PARAM_STR];
-    $filter['params'][] = ['value' => '% ' . $_GET['q'] . '%', 'type' => PDO::PARAM_STR];
-    $filter['params'][] = ['value' => $_GET['q'] . '%', 'type' => PDO::PARAM_STR];
-    $filter['params'][] = ['value' => '% ' . $_GET['q'] . '%', 'type' => PDO::PARAM_STR];
+    $filter['params'][] = ['value' => $query_params['q'] . '%', 'type' => PDO::PARAM_STR];
+    $filter['params'][] = ['value' => '% ' . $query_params['q'] . '%', 'type' => PDO::PARAM_STR];
+    $filter['params'][] = ['value' => $query_params['q'] . '%', 'type' => PDO::PARAM_STR];
+    $filter['params'][] = ['value' => '% ' . $query_params['q'] . '%', 'type' => PDO::PARAM_STR];
 }
 $count = ISLE\Service::executeStatement(
     '
@@ -95,7 +96,7 @@ if ($count) {
     `users`.`name`,
     `users`.`email`,
     `roles`.`name` AS `role`,
-    SUM(CASE WHEN `last_transactions`.`asset` IS NOT NULL THEN 1 ELSE 0 END) AS `assets`
+    SUM(CASE WHEN `last_transactions`.`asset` IS NOT NULL AND `transactions`.`type` = ' . ISLE\DataModels\TransactionType::CHECK_OUT . ' THEN 1 ELSE 0 END) AS `assets`
   FROM `users` AS `users`
   LEFT JOIN `roles` AS `roles`
     ON `users`.`role` = `roles`.`id`
@@ -107,7 +108,7 @@ if ($count) {
   ' . $filter['clause'] . '
   GROUP BY `users`.`id`
   ' . ISLE\ViewUtility::sortClause($sort_fields) . '
-  ' . ISLE\ViewUtility::limitClause() . '
+  ' . ISLE\ViewUtility::limitClause($count) . '
         ',
         $filter['params']
     );
@@ -119,7 +120,7 @@ if ($count) {
             <td>' . htmlspecialchars($row['email']) . '</td>
             <td>' . $row['role'] . '</td>
             <td>
-              <a class="btn btn-sm btn-info" href="' . ISLE\Settings::get('web_root') . '/assets?user=' . $row['id'] . '" title="Find Assets">
+              <a class="btn btn-sm btn-info" href="' . ISLE\ViewUtility::buildUrl('assets') . '?user=' . $row['id'] . '" title="Find Assets">
                 <span class="badge bg-secondary me-1">' . $row['assets'] . '</span>
                 <i class="bi-search"></i>
               </a>

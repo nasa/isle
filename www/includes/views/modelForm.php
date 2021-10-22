@@ -72,13 +72,15 @@ if (isset($_GET['id'])) {
 }
 ob_start();
 ?>
-<form method="post" action="<?= ISLE\Settings::get('web_root'); ?>/models" enctype="multipart/form-data" autocomplete="off" class="needs-validation<?= isset($_SESSION['post']) ? ' was-validated' : ''; ?>" novalidate>
+<form method="post" action="<?= ISLE\ViewUtility::buildUrl('models') ?>" enctype="multipart/form-data" autocomplete="off" class="needs-validation<?= isset($_SESSION['post']) ? ' was-validated' : ''; ?>" novalidate>
   <input type="hidden" name="csrfToken" value="<?= $_SESSION['csrfToken']; ?>">
   <?= isset($row['id']) ? '<input type="hidden" name="id" value="' . $row['id'] . '">' : ''; ?>
   <div class="form-floating">
-    <input id="description" type="text" name="description" class="form-control" value="<?= $row['description']; ?>" required>
-    <label for="description">Description</label>
-    <div class="invalid-feedback">Description must be at least 16 characters</div>
+    <input id="manufacturer_name" type="text" name="manufacturer_name" class="form-control singular" data-autocomplete="manufacturers" data-target="manufacturer" value="<?= $row['manufacturer_name']; ?>" required <?= $row['manufacturer'] ? ' readonly' : '' ?>>
+    <?= $row['manufacturer'] ? '<div class="btn text-secondary position-absolute bottom-0 start-0" data-role="clear"><i class="bi-x-lg"></i></div>' : '' ?>
+    <input id="manufacturer" type="hidden" name="manufacturer" value="<?= $row['manufacturer']; ?>" required>
+    <label for="manufacturer_name">Manufacturer</label>
+    <div class="invalid-feedback">Manufacturer is required</div>
   </div>
   <div class="form-floating">
     <input id="model" type="text" name="model" class="form-control" value="<?= $row['model']; ?>" required>
@@ -86,14 +88,13 @@ ob_start();
     <div class="invalid-feedback">Model is required</div>
   </div>
   <div class="form-floating">
-    <input id="manufacturer_name" type="text" name="manufacturer_name" class="form-control singular" data-autocomplete="manufacturers" data-target="manufacturer" value="<?= $row['manufacturer_name']; ?>" required> 
-    <input id="manufacturer" type="hidden" name="manufacturer" value="<?= $row['manufacturer']; ?>" required>
-    <label for="manufacturer_name">Manufacturer</label>
-    <div class="invalid-feedback">Manufacturer is required</div>
-  </div>
-  <div class="form-floating">
     <input id="series" type="text" name="series" class="form-control" value="<?= $row['series']; ?>">
     <label for="series">Series</label>
+  </div>
+  <div class="form-floating">
+    <input id="description" type="text" name="description" class="form-control" value="<?= $row['description']; ?>" required>
+    <label for="description">Description</label>
+    <div class="invalid-feedback">Description must be at least 16 characters</div>
   </div>
   <div class="form-floating mb-3">
     <input id="url" type="url" name="url" class="form-control" value="<?= $row['url']; ?>">
@@ -156,7 +157,7 @@ foreach ($row['attributes'] as $key => $attribute) {
     }
     echo '
         <div class="input-group my-1">
-          <input type="text" class="form-control" name="attribute_names[]" value="' . $row['attribute_names'][$key] . '">
+          <input type="text" class="form-control" name="attribute_names[]" value="' . $row['attribute_names'][$key] . '" readonly>
           <input type="hidden" name="attributes[]" value="' . $attribute . '">
           <input type="text" class="form-control" name="attribute_values[]" value="' . $row['attribute_values'][$key] . '">
           <div class="btn btn-danger" data-role="remove"><i class="bi-x-lg"></i></div>

@@ -6,8 +6,6 @@
 
 namespace ISLE;
 
-use ISLE\DataDataModels\Node as Node;
-
 class Service
 {
     protected const TABLES = [
@@ -712,8 +710,24 @@ return [
      */
     public static function moveTreeNode($table, $id, $parent)
     {
-        $table_suffix = $table;
         $table = Settings::get('table_prefix') . $table;
+        $invalid = static::executeStatement(
+            '
+  SELECT
+    (SELECT `left` FROM `' . $table . '` WHERE `id` = ?) BETWEEN
+      (SELECT `left` FROM `' . $table . '` WHERE `id` = ?)
+      AND
+      (SELECT `right` FROM `' . $table . '` WHERE `id` = ?)
+            ',
+            [
+                ['value' => $parent, 'type' => \PDO::PARAM_INT],
+                ['value' => $id, 'type' => \PDO::PARAM_INT],
+                ['value' => $id, 'type' => \PDO::PARAM_INT]
+            ]
+        )->fetchColumn();
+        if ($invalid) {
+            throw new \Exception('Move failed: target parent must be ancestor.'); 
+        }
         $stmt = static::executeStatement(
             '
   LOCK TABLES `' . $table . '` WRITE;

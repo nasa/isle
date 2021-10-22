@@ -17,7 +17,7 @@ if (isset($_GET['id'])) {
 }
 ob_start();
 ?>
-<form method="post" action="<?= ISLE\Settings::get('web_root'); ?>/attributes" autocomplete="off" class="needs-validation<?= isset($_SESSION['post']) ? ' was-validated' : ''; ?>" novalidate>
+<form method="post" action="<?= ISLE\ViewUtility::buildUrl('attributes') ?>" autocomplete="off" class="needs-validation<?= isset($_SESSION['post']) ? ' was-validated' : ''; ?>" novalidate>
   <input type="hidden" name="csrfToken" value="<?= $_SESSION['csrfToken']; ?>">
   <?= $row['id'] ? '<input type="hidden" name="id" value="' . $row['id'] . '">' : ''; ?>
   <div class="form-floating">

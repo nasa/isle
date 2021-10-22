@@ -52,7 +52,7 @@ if ($count) {
   ' . $filter['clause'] . '
   GROUP BY (`manufacturers`.`id`)
   ' . ISLE\ViewUtility::sortClause($sort_fields) . '
-  ' . ISLE\ViewUtility::limitClause() . '
+  ' . ISLE\ViewUtility::limitClause($count) . '
         ',
         $filter['params']
     );
@@ -66,8 +66,8 @@ if ($count) {
         echo '</td>
             <td>' . htmlspecialchars($row['name']) . '</td>
             <td>
-              <a class="btn btn-sm btn-info" href="' . ISLE\Settings::get('web_root') . '/assets?manufacturer=' . $row['id'] . '" title="Find Assets">
-                <span class="badge bg-secondary me-1">' . $row['assets'] . '</span>
+              <a class="btn btn-sm btn-info" href="' . ISLE\ViewUtility::buildUrl('assets') . '?manufacturers[]=' . $row['id'] . '" title="Find Assets">
+                <span class="badge bg-secondary me-1">' . ISLE\ViewUtility::format($row['assets']) . '</span>
                 <i class="bi-search"></i>
               </a>
             </td>

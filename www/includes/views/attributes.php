@@ -9,8 +9,14 @@ if ($_SESSION['user']['role'] >= ISLE\DataModels\Role::CONTRIBUTOR) {
       Add Attribute
     </a>';
 }
+$query_params = ISLE\ViewUtility::queryParams();
 $filter['clause'] = ' WHERE 1';
 $filter['params'] = [];
+if (isset($query_params['q'])) {
+    $filter['clause'] .= ' AND (`name` LIKE ? OR `name` LIKE ?)';
+    $filter['params'][] = ['value' => $query_params['q'] . '%', 'type' => \PDO::PARAM_STR];
+    $filter['params'][] = ['value' => '% ' . $query_params['q'] . '%', 'type' => \PDO::PARAM_STR];
+}
 $count = ISLE\Service::executeStatement(
     '
   SELECT COUNT(*)
@@ -42,7 +48,7 @@ if ($count) {
   FROM `' . ISLE\Settings::get('table_prefix') . 'attributes`
   ' . $filter['clause'] . '
   ' . ISLE\ViewUtility::sortClause($sort_fields) . '
-  ' . ISLE\ViewUtility::limitClause() . '
+  ' . ISLE\ViewUtility::limitClause($count) . '
         ',
         $filter['params']
     );
@@ -56,7 +62,7 @@ if ($count) {
         echo '</td>
             <td>' . htmlspecialchars($row['name']) . '</td>
             <td>
-              <a class="btn btn-sm btn-info" href="' . ISLE\Settings::get('web_root') . '/assets?attribute=' . $row['id'] . '" title="Find Assets">
+              <a class="btn btn-sm btn-info" href="' . ISLE\ViewUtility::buildUrl('assets') . '?attributes[' . $row['id'] . ']=" title="Find Assets">
                 <i class="bi-search"></i>
               </a>
             </td>

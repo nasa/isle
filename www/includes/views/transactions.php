@@ -1,22 +1,24 @@
+<?php
+$query_params = ISLE\ViewUtility::queryParams();
+?>
 <div class="d-flex">
   <aside class="sidebar mt-4 pe-3 pt-3">
     <ul class="btn-toggle-nav list-unstyled my-2">
       <li>
-        <button class="btn btn-toggle align-items-center rounded" data-bs-toggle="collapse" data-bs-target="#roles" aria-expanded="false"></button>
-        <a href="?<?= ISLE\ViewUtility::buildQuery([], ['type', 'start']); ?>" class="link-dark fw-bold">Types</a>
-        <div class="roles ms-3 collapse" id="roles">
+        <button class="btn btn-toggle align-items-center rounded" data-bs-toggle="collapse" data-bs-target="#types" aria-expanded="false"></button>
+        <a href="?<?= ISLE\ViewUtility::buildQuery([], ['type', 'page']); ?>" class="link-dark fw-bold">Types</a>
+        <div class="roles ms-3 collapse<?= isset($query_params['type']) ? ' show' : '' ?>" id="types">
           <ul class="btn-toggle-nav list-unstyled">
 <?php
-$query_params = ISLE\ViewUtility::queryParams();
 $stmt = ISLE\Service::executeStatement('
   SELECT * FROM `' . ISLE\Settings::get('table_prefix') . 'transaction_types` ORDER BY `name`
 ');
 while ($row = $stmt->fetch()) {
-    $bold = (($_GET['type'] ?? null) == $row['id']) ? ' fw-bold' : '';
+    $bold = (($query_params['type'] ?? null) == $row['id']) ? ' fw-bold' : '';
     echo '
             <li>
               <button class="btn btn-toggle invisible"></button>
-              <a href="?' . ISLE\ViewUtility::buildQuery(['type' => $row['id']], ['start']) . '" class="link-dark' . $bold . '">
+              <a href="?' . ISLE\ViewUtility::buildQuery(['type' => $row['id']], ['page']) . '" class="link-dark' . $bold . '">
                 ' . $row['name'] . '
               </a>
             </li>';
@@ -32,22 +34,22 @@ while ($row = $stmt->fetch()) {
 <?php
 $filter['clause'] = ' WHERE 1';
 $filter['params'] = [];
-if ($_GET['type'] ?? false) {
+if ($query_params['type'] ?? false) {
     $filter['clause'] .= ' AND `transaction_types`.`id` = ?';
-    $filter['params'][] = ['value' => $_GET['type'], 'type' => PDO::PARAM_INT];
+    $filter['params'][] = ['value' => $query_params['type'], 'type' => PDO::PARAM_INT];
 }
-if ($_GET['user'] ?? false) {
+if ($query_params['user'] ?? false) {
     $filter['clause'] .= ' AND `users`.`id` = ?';
-    $filter['params'][] = ['value' => $_GET['user'], 'type' => PDO::PARAM_INT];
+    $filter['params'][] = ['value' => $query_params['user'], 'type' => PDO::PARAM_INT];
 }
-if ($_GET['model'] ?? false) {
+if ($query_params['model'] ?? false) {
     $filter['clause'] .= ' AND `models`.`id` = ?';
-    $filter['params'][] = ['value' => $_GET['model'], 'type' => PDO::PARAM_INT];
+    $filter['params'][] = ['value' => $query_params['model'], 'type' => PDO::PARAM_INT];
 }
-if ($_GET['q'] ?? false) {
+if ($query_params['q'] ?? false) {
     $filter['clause'] .= '
   AND (
-    `ts` LIKE ?
+    `transactions`.`ts` LIKE ?
     OR `transactions`.`returning` LIKE ?
     OR `users`.`name` LIKE ?
     OR `users`.`name` LIKE ?
@@ -59,6 +61,8 @@ if ($_GET['q'] ?? false) {
     OR `models`.`model` LIKE ?
     OR `models`.`series` LIKE ?
     OR `models`.`series` LIKE ?
+    OR `models`.`description` LIKE ?
+    OR `models`.`description` LIKE ?
     OR `assets`.`serial` LIKE ?
     OR `assets`.`serial` LIKE ?
     OR `transactions`.`notes` LIKE ?
@@ -67,6 +71,8 @@ if ($_GET['q'] ?? false) {
     ';
     $filter['params'][] = ['value' => $query_params['q'] . '%', 'type' => PDO::PARAM_STR];
     $filter['params'][] = ['value' => $query_params['q'] . '%', 'type' => PDO::PARAM_STR];
+    $filter['params'][] = ['value' => $query_params['q'] . '%', 'type' => PDO::PARAM_STR];
+    $filter['params'][] = ['value' => '% ' . $query_params['q'] . '%', 'type' => PDO::PARAM_STR];
     $filter['params'][] = ['value' => $query_params['q'] . '%', 'type' => PDO::PARAM_STR];
     $filter['params'][] = ['value' => '% ' . $query_params['q'] . '%', 'type' => PDO::PARAM_STR];
     $filter['params'][] = ['value' => $query_params['q'] . '%', 'type' => PDO::PARAM_STR];
@@ -105,27 +111,27 @@ $count = ISLE\Service::executeStatement(
 )->fetchColumn();
 ISLE\ViewUtility::pager($count);
 ?>
-      <form class="d-flex ms-3" method="get" action="?<?= ISLE\ViewUtility::buildQuery([], ['q', 'users[]']); ?>">
+      <form class="d-flex ms-3" method="get">
+<?php
+ISLE\ViewUtility::hiddenQuery([], ['page', 'q', 'users', 'model']);
+?>
         <div class="input-group">
-          <input type="search" class="form-control" name="q" placeholder="Search results" aria-label="Search results" value="<?= $_GET['q'] ?? '' ?>">
-          <button type="submit" class="btn btn-primary"><i class="bi-search"></i></button>
+          <input type="search" class="form-control" name="q" placeholder="Search results" aria-label="Search results" value="<?= $query_params['q'] ?? '' ?>">
+          <div class="input-group-text"><i class="bi-search"></i></div>
         </div>
         <div class="input-group ms-3">
-          <input type="text" class="form-control singular" name="user_name" data-autocomplete="users" data-target="user" placeholder="Filter by user" value="<?= htmlspecialchars($_GET['user_name'] ?? ''); ?>"<?= ($_GET['user_name'] ?? false) ? ' readonly' : '' ?>>
-          <?= ($_GET['user_name'] ?? false) ? '<div class="btn text-secondary position-absolute bottom-0 start-0" data-role="clear"><i class="bi-x-lg"></i></div>' : '' ?>
-          <input type="hidden" id="user" name="user" value="<?= htmlspecialchars($_GET['user'] ?? ''); ?>">
-          <div class="input-group-text">
-            <i class="bi-person-circle"></i>
-          </div>
+          <input type="text" class="form-control singular" name="user_name" data-autocomplete="users" data-target="user" placeholder="Filter by user" value="<?= htmlspecialchars($query_params['user_name'] ?? ''); ?>"<?= ($query_params['user_name'] ?? false) ? ' readonly' : '' ?>>
+          <?= ($query_params['user_name'] ?? false) ? '<div class="btn text-secondary position-absolute bottom-0 start-0" data-role="clear"><i class="bi-x-lg"></i></div>' : '' ?>
+          <input type="hidden" id="user" name="user" value="<?= htmlspecialchars($query_params['user'] ?? ''); ?>">
+          <div class="input-group-text"><i class="bi-person-circle"></i></div>
         </div>
         <div class="input-group ms-3">
-          <input type="text" class="form-control singular" name="model_name" data-autocomplete="models" data-target="model" placeholder="Filter by model" value="<?= htmlspecialchars($_GET['model_name'] ?? ''); ?>"<?= ($_GET['model_name'] ?? false) ? ' readonly' : '' ?>>
-          <?= ($_GET['model_name'] ?? false) ? '<div class="btn text-secondary position-absolute bottom-0 start-0" data-role="clear"><i class="bi-x-lg"></i></div>' : '' ?>
-          <input type="hidden" id="model" name="model" value="<?= htmlspecialchars($_GET['model'] ?? ''); ?>">
-          <div class="input-group-text">
-            <i class="bi-box"></i>
-          </div>
+          <input type="text" class="form-control singular" name="model_name" data-autocomplete="models" data-target="model" placeholder="Filter by model" value="<?= htmlspecialchars($query_params['model_name'] ?? ''); ?>"<?= ($query_params['model_name'] ?? false) ? ' readonly' : '' ?>>
+          <?= ($query_params['model_name'] ?? false) ? '<div class="btn text-secondary position-absolute bottom-0 start-0" data-role="clear"><i class="bi-x-lg"></i></div>' : '' ?>
+          <input type="hidden" id="model" name="model" value="<?= htmlspecialchars($query_params['model'] ?? ''); ?>">
+          <div class="input-group-text"><i class="bi-box"></i></div>
         </div>
+        <button type="submit" class="btn btn-primary ms-3"><i class="bi-funnel me-2"></i>Apply</button>
       </form>
     </div>
 <?php
@@ -146,7 +152,7 @@ if ($count) {
           <tr>
             <th scope="col"></td>
             <th scope="col">Timestamp' . ISLE\ViewUtility::sortLink('ts', $sort_fields) . '</td>
-            <th scope="col">Action' . ISLE\ViewUtility::sortLink('type', $sort_fields) . '</td>
+            <th scope="col">Type' . ISLE\ViewUtility::sortLink('type', $sort_fields) . '</td>
             <th scope="col">User' . ISLE\ViewUtility::sortLink('user_name', $sort_fields) . '</td>
             <th scope="col">Model' . ISLE\ViewUtility::sortLink('model', $sort_fields) . '</td>
             <th scope="col">Serial' . ISLE\ViewUtility::sortLink('serial', $sort_fields) . '</td>
@@ -173,10 +179,11 @@ if ($count) {
   ' . $from_clause . '
   ' . $filter['clause'] . '
   ' . ISLE\ViewUtility::sortClause($sort_fields) . '
-  ' . ISLE\ViewUtility::limitClause() . '
+  ' . ISLE\ViewUtility::limitClause($count) . '
         ',
         $filter['params']
     );
+    $today = new DateTime('today');
     while ($row = $stmt->fetch()) {
         echo '
           <tr data-id="' . $row['id'] . '">
@@ -191,12 +198,12 @@ if ($count) {
             <td>' . htmlspecialchars($row['model']) . '</td>
             <td>' . htmlspecialchars($row['serial']) . '</td>
             <td>
-                <a href="' . ISLE\Settings::get('web_root') . '/assets/' . $row['asset'] . '" class="btn btn-sm btn-info">
+                <a href="' . ISLE\ViewUtility::buildUrl('asset', $row['asset']) . '" class="btn btn-sm btn-info">
                     <i class="bi-info-circle"></i></button>
                 </a>
             </td>
             <td>' . $row['returning'] . '</td>
-            <td>' . $row['notes'] . '</td>
+            <td>' . htmlspecialchars($row['notes']) . '</td>
           </tr>';
     }
     echo '

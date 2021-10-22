@@ -9,26 +9,27 @@ if ($_SESSION['user']['role'] >= ISLE\DataModels\Role::CONTRIBUTOR) {
 } else {
     echo '<div class="mt-5"></div>';
 }
+$query_params = ISLE\ViewUtility::queryParams();
 ?>
     <ul class="btn-toggle-nav list-unstyled my-2">
       <li>
-        <button class="btn btn-toggle align-items-center rounded" data-bs-toggle="collapse" data-bs-target="#roles" aria-expanded="<?= isset($_GET['state']) ? 'true' : 'false'; ?>"></button>
-        <a href="?<?= ISLE\ViewUtility::buildQuery([], ['state', 'start']); ?>" class="link-dark fw-bold">State</a>
-        <div class="roles ms-3 collapse<?= isset($_GET['state']) ? ' show' : ''; ?>" id="roles">
+        <button class="btn btn-toggle align-items-center rounded" data-bs-toggle="collapse" data-bs-target="#roles" aria-expanded="<?= isset($query_params['state']) ? 'true' : 'false'; ?>"></button>
+        <a href="?<?= ISLE\ViewUtility::buildQuery([], ['status', 'page']); ?>" class="link-dark fw-bold">Status</a>
+        <div class="roles ms-3 collapse<?= isset($query_params['state']) ? ' show' : ''; ?>" id="roles">
           <ul class="btn-toggle-nav list-unstyled">
 <?php
-$states = [
-    'Idle',
+$statuses = [
+    'Available',
     'Checked Out',
     'Restricted'
 ];
-foreach ($states as $state) {
-    $bold = (($_GET['state'] ?? null) == $state) ? ' fw-bold' : '';
+foreach ($statuses as $status) {
+    $bold = (($query_params['status'] ?? null) == $status) ? ' fw-bold' : '';
     echo '
             <li>
               <button class="btn btn-toggle invisible"></button>
-              <a href="?' . ISLE\ViewUtility::buildQuery(['state' => $state], ['start']) . '" class="link-dark' . $bold . '">
-                ' . $state . '
+              <a href="?' . ISLE\ViewUtility::buildQuery(['status' => $status], ['status']) . '" class="link-dark' . $bold . '">
+                ' . $status . '
               </a>
             </li>';
 }
@@ -43,12 +44,12 @@ ISLE\ViewUtility::collapsibleTree('locations');
 ?>
   </aside>
   <div class="d-table flex-grow-1">
+   <form method="get">
     <div class="d-flex">
 <?php
 $filter = ['clause' => 'WHERE 1', 'params' => []];
-$query_params = ISLE\ViewUtility::queryParams();
-if (isset($query_params['state'])) {
-    switch ($query_params['state']) {
+if (isset($query_params['status'])) {
+    switch ($query_params['status']) {
         case 'Checked Out':
             $types = ISLE\DataModels\TransactionType::CHECK_OUT;
             break;
@@ -99,6 +100,8 @@ if (isset($query_params['q'])) {
     OR `manufacturers`.`name` LIKE ?
     OR `models`.`model` LIKE ?
     OR `models`.`model` LIKE ?
+    OR `models`.`series` LIKE ?
+    OR `models`.`series` LIKE ?
     OR `models`.`description` LIKE ?
     OR `models`.`description` LIKE ?
     OR `assets`.`serial` LIKE ?
@@ -123,8 +126,14 @@ if (isset($query_params['q'])) {
     $filter['params'][] = ['value' => '% ' . $query_params['q'] . '%', 'type' => \PDO::PARAM_STR];
     $filter['params'][] = ['value' =>  $query_params['q'] . '%', 'type' => \PDO::PARAM_STR];
     $filter['params'][] = ['value' => '% ' . $query_params['q'] . '%', 'type' => \PDO::PARAM_STR];
+    $filter['params'][] = ['value' =>  $query_params['q'] . '%', 'type' => \PDO::PARAM_STR];
+    $filter['params'][] = ['value' => '% ' . $query_params['q'] . '%', 'type' => \PDO::PARAM_STR];
     $filter['params'][] = ['value' => $query_params['q'], 'type' => \PDO::PARAM_STR];
     $filter['params'][] = ['value' => $query_params['q'], 'type' => \PDO::PARAM_STR];
+}
+if (isset($query_params['overdue'])) {
+    $filter['clause'] .= ' AND `transactions`.`type` = ? AND `transactions`.`returning` < CURDATE()';
+    $filter['params'][] = ['value' => ISLE\DataModels\TransactionType::CHECK_OUT, 'type' => \PDO::PARAM_INT];
 }
 if (isset($query_params['user'])) {
     if ($query_params['user'] != $_SESSION['user']['id'] && $_SESSION['user']['role'] < ISLE\DataModels\Role::ADMINISTRATOR) {
@@ -139,6 +148,10 @@ if (isset($query_params['manufacturers']) && is_array($query_params['manufacture
         $filter['params'][] = ['value' => $manufacturer, 'type' => \PDO::PARAM_INT];
     }
 }
+if (isset($query_params['model'])) {
+    $filter['clause'] .= ' AND `models`.`id` = ?';
+    $filter['params'][] = ['value' => $query_params['model'], 'type' => \PDO::PARAM_INT];
+}
 if (isset($query_params['models']) && is_array($query_params['models'])) {
     $filter['clause'] .= ' AND `models`.`model` IN (' . implode(',', array_fill(0, count($query_params['models']), '?')) . ')';
     foreach ($query_params['models'] as $model) {
@@ -146,25 +159,67 @@ if (isset($query_params['models']) && is_array($query_params['models'])) {
     }
 }
 if (isset($query_params['series']) && is_array($query_params['series'])) {
-    $filter['clause'] .= ' AND `models`.`series` IN (' . implode(',', array_fill(0, count($query_params['series']), '?')) . ')';
+    $filter['clause'] .= ' AND COALESCE(`models`.`series`, "") IN (' . implode(',', array_fill(0, count($query_params['series']), '?')) . ')';
     foreach ($query_params['series'] as $series) {
         $filter['params'][] = ['value' => $series, 'type' => \PDO::PARAM_STR];
     }
 }
 if (isset($query_params['attributes']) && is_array($query_params['attributes'])) {
+    $filter['clause'] .= '
+  AND (
+    ';
     foreach ($query_params['attributes'] as $attribute => $values) {
-        $filter['clause'] .= '
-AND (
-  `models`.`id` IN (
-    SELECT `model`
-    FROM `' . ISLE\Settings::get('table_prefix') . 'model_attributes`
-    WHERE `attribute` = ? AND `value` IN (' . implode(',', array_fill(0, count($values), '?')) . ')
-  ) OR `assets`.`id` IN (
-    SELECT `asset`
-    FROM `' . ISLE\Settings::get('table_prefix') . 'asset_attributes`
-    WHERE `attribute` = ? AND `value` IN (' . implode(',', array_fill(0, count($values), '?')) . ')
-  )
-)
+        if (!is_array($values)) {
+            $attributes_filter[] = '
+    (
+      `models`.`id` IN (
+        SELECT `model`
+        FROM `' . ISLE\Settings::get('table_prefix') . 'model_attributes`
+        WHERE `attribute` = ?
+      ) OR `assets`.`id` IN (
+        SELECT `asset`
+        FROM `' . ISLE\Settings::get('table_prefix') . 'asset_attributes`
+        WHERE `attribute` = ?
+      )
+    )
+            ';
+            $filter['params'][] = ['value' => $attribute, 'type' => \PDO::PARAM_INT];
+            $filter['params'][] = ['value' => $attribute, 'type' => \PDO::PARAM_INT];
+            continue;
+        }
+        if (in_array('', $values)) {
+            $values = array_diff($values, ['']);
+            $attributes_filter[] = '
+    (
+      `models`.`id` NOT IN (
+        SELECT `model`
+        FROM `' . ISLE\Settings::get('table_prefix') . 'model_attributes`
+        WHERE `attribute` = ?
+      ) AND `assets`.`id` NOT IN (
+        SELECT `asset`
+        FROM `' . ISLE\Settings::get('table_prefix') . 'asset_attributes`
+        WHERE `attribute` = ?
+      )
+    )
+            ';
+            $filter['params'][] = ['value' => $attribute, 'type' => \PDO::PARAM_INT];
+            $filter['params'][] = ['value' => $attribute, 'type' => \PDO::PARAM_INT];
+            if (count($values) == 0) {
+                continue;
+            }
+        }
+        $attributes_filter[] = '
+    (
+      `models`.`id` IN (
+        SELECT `model`
+        FROM `' . ISLE\Settings::get('table_prefix') . 'model_attributes`
+        WHERE `attribute` = ? AND `value` IN (' . implode(',', array_fill(0, count($values), '?')) . ')
+      ) OR `assets`.`id` IN (
+        SELECT `asset`
+        FROM `' . ISLE\Settings::get('table_prefix') . 'asset_attributes`
+        WHERE `attribute` = ? AND `value` IN (' . implode(',', array_fill(0, count($values), '?')) . ')
+      )
+    )
         ';
         $filter['params'][] = ['value' => $attribute, 'type' => \PDO::PARAM_INT];
         foreach ($values as $value) {
@@ -175,6 +230,10 @@ AND (
             $filter['params'][] = ['value' => $value, 'type' => \PDO::PARAM_STR];
         }
     }
+    $filter['clause'] .= '
+    ' . implode(' OR ', $attributes_filter) . '
+  )
+    ';
 }
 $sort_fields = [
     'manufacturer' => ['direction' => 'ASC', 'type' => 'alpha'],
@@ -204,7 +263,25 @@ $count = ISLE\Service::executeStatement(
     ',
     $filter['params']
 )->fetchColumn();
-ISLE\ViewUtility::resultsHeader($count);
+ISLE\ViewUtility::pager($count);
+echo '
+      <div class="d-flex ms-3" method="get">';
+        ISLE\ViewUtility::hiddenQuery([], ['q', 'page', 'overdue', 'manufacturers', 'models', 'series', 'attributes']);
+echo '
+        <div class="input-group">
+          <div class="input-group-text"><i class="bi-search"></i></div>
+          <input type="search" class="form-control" name="q" placeholder="Search results" value="' . (ISLE\ViewUtility::queryParams()['q'] ?? '') . '" aria-label="Search results">
+        </div>
+        <div class="input-group ms-3">
+          <div class="input-group-text">
+            <i class="bi-alarm"></i>
+          </div>
+          <div class="input-group-text">
+            <input class="form-check-input mt-0" type="checkbox" id="overdue" name="overdue"' . (($query_params['overdue'] ?? false) ? ' checked' : '') . '>
+            <label for="overdue" class="text-danger ms-2">Overdue</label>
+          </div>
+        </div>
+      </div>';
 $checked_out = ISLE\Service::executeStatement(
     '
   SELECT COUNT(*)
@@ -224,23 +301,25 @@ WHERE
 if ($checked_out && $_SESSION['user']['role'] >= ISLE\DataModels\Role::USER) {
     echo '
       <div class="flex-grow-1 text-end">
-        <button class="btn btn-secondary ms-2" title="Returns"' . (count($_SESSION['returns']) ? '' : ' disabled') . ' data-cart="returns">
+        <button type="button" class="btn btn-secondary ms-2" title="Returns"' . (count($_SESSION['returns']) ? '' : ' disabled') . ' data-cart="returns">
           <i class="bi-cart-fill"></i>
-          <span class="badge bg-warning ms-2">' . count($_SESSION['returns']) . '</span>
+          <span class="badge bg-warning ms-2">' . ISLE\ViewUtility::format(count($_SESSION['returns'])) . '</span>
         </button>
       </div>';
 }
 ?>
     </div>
-    <form id="filters" class="row bg-light mt-3 mb-1 py-3" method="get" action="?<?= ISLE\ViewUtility::buildQuery([]); ?>">
+    <div class="row bg-light mt-3 mb-1 py-3">
+<?php
+?>
       <div class="col-auto">
         <label for="manufacturers[]" class="fw-bold">Manufacturer</label>
         <select class="form-select" name="manufacturers[]" multiple>
 <?php
-$stmt = ISLE\Service::executeStatement('SELECT * FROM `' . ISLE\Settings::get('table_prefix') . 'manufacturers`');
+$stmt = ISLE\Service::executeStatement('SELECT * FROM `' . ISLE\Settings::get('table_prefix') . 'manufacturers` ORDER BY `name`');
 $any_selected = false;
-while ($manufacturer = $stmt->fetch()) {
-    $selected = in_array($manufacturer['id'], $_GET['manufacturers'] ?? []) ? ' selected' : '';
+foreach ($stmt as $manufacturer) {
+    $selected = in_array($manufacturer['id'], $query_params['manufacturers'] ?? []) ? ' selected' : '';
     $any_selected = $any_selected || $selected;
     echo '
           <option value="' . $manufacturer['id'] . '"' . $selected . '>' . $manufacturer['name'] . '</option>';
@@ -250,13 +329,34 @@ while ($manufacturer = $stmt->fetch()) {
         <a href="#" data-role="clear" class="link-secondary<?= $any_selected ? '' : ' d-none'; ?>">Clear</a>
       </div>
       <div class="col-auto">
+        <label for="series[]" class="fw-bold">Series</label>
+        <select class="form-select" name="series[]" multiple>
+<?php
+$stmt = ISLE\Service::executeStatement('SELECT DISTINCT `series` FROM `' . ISLE\Settings::get('table_prefix') . 'models` ORDER BY `series`');
+$any_selected = false;
+while (($series = $stmt->fetchColumn()) !== false) {
+    $selected = in_array($series, $query_params['series'] ?? []) ? ' selected' : '';
+    $any_selected = $any_selected || $selected;
+    if (is_null($series)) {
+        echo '
+          <option class="fst-italic" value=""' . $selected . '>' . ISLE\ViewUtility::NULL_LABEL . '</option>';
+    } else {
+        echo '
+          <option' . $selected . '>' . $series . '</option>';
+    }
+}
+?>
+        </select>
+        <a href="#" data-role="clear" class="link-secondary<?= $any_selected ? '' : ' d-none'; ?>">Clear</a>
+      </div>
+      <div class="col-auto">
         <label for="models[]" class="fw-bold">Model</label>
         <select class="form-select" name="models[]" multiple>
 <?php
-$stmt = ISLE\Service::executeStatement('SELECT DISTINCT `model` FROM `' . ISLE\Settings::get('table_prefix') . 'models`');
+$stmt = ISLE\Service::executeStatement('SELECT DISTINCT `model` FROM `' . ISLE\Settings::get('table_prefix') . 'models` ORDER BY `model`');
 $any_selected = false;
-while ($model = $stmt->fetchColumn()) {
-    $selected = in_array($model, $_GET['models'] ?? []) ? ' selected' : '';
+while (($model = $stmt->fetchColumn()) !== false) {
+    $selected = in_array($model, $query_params['models'] ?? []) ? ' selected' : '';
     $any_selected = $any_selected || $selected;
     echo '
           <option' . $selected . '>' . $model . '</option>';
@@ -265,31 +365,16 @@ while ($model = $stmt->fetchColumn()) {
         </select>
         <a href="#" data-role="clear" class="link-secondary<?= $any_selected ? '' : ' d-none'; ?>">Clear</a>
       </div>
-      <div class="col-auto">
-        <label for="series[]" class="fw-bold">Series</label>
-        <select class="form-select" name="series[]" multiple>
 <?php
-$stmt = ISLE\Service::executeStatement('SELECT DISTINCT `series` FROM `' . ISLE\Settings::get('table_prefix') . 'models`');
-$any_selected = false;
-while ($series = $stmt->fetchColumn()) {
-    $selected = in_array($series, $_GET['series'] ?? []) ? ' selected' : '';
-    $any_selected = $any_selected || $selected;
-    echo '
-          <option' . $selected . '>' . $series . '</option>';
-}
+ISLE\ViewUtility::attributeSelects(array_keys($query_params['attributes'] ?? []));
 ?>
-        </select>
-        <a href="#" data-role="clear" class="link-secondary<?= $any_selected ? '' : ' d-none'; ?>">Clear</a>
-      </div>
-<?php
-ISLE\ViewUtility::attributeSelects(array_keys($_GET['attributes'] ?? []));
-?>
-      <div class="col-auto d-flex align-items-start flex-column">
+      <div class="col-auto d-flex align-items-start flex-column mt-4">
         <input type="text" class="form-control" data-autocomplete="attributes" data-target="attribute" placeholder="Add Attribute...">
         <input type="hidden" id="attribute">
-        <button type="submit" class="btn btn-primary mt-auto"><i class="bi-funnel me-2"></i>Apply</button>
+        <button type="submit" class="btn btn-primary mt-4"><i class="bi-funnel me-2"></i>Apply</button>
       </div>
-    </form>
+    </div>
+   </form>
 <?php
 if ($count) {
     echo '
@@ -300,11 +385,12 @@ if ($count) {
             <th scope="col"></th>
             <th scope="col"></th>
             <th scope="col">Manufacturer' . ISLE\ViewUtility::sortLink('manufacturer', $sort_fields) . '</th>
-            <th scope="col">Model' . ISLE\ViewUtility::sortLink('model', $sort_fields) . '</th>
             <th scope="col">Series' . ISLE\ViewUtility::sortLink('series', $sort_fields) . '</th>
+            <th scope="col">Model' . ISLE\ViewUtility::sortLink('model', $sort_fields) . '</th>
             <th scope="col">Description' . ISLE\ViewUtility::sortLink('description', $sort_fields) . '</th>
             <th scope="col">Serial' . ISLE\ViewUtility::sortLink('serial', $sort_fields) . '</th>
-            <th scope="col"></th>
+            <th scope="col">Details</th>
+            <th scope="col">URL</th>
             <th scope="col"></th>
             <th scope="col"></th>
           </tr>
@@ -320,6 +406,7 @@ if ($count) {
     `models`.`series`,
     `models`.`description`,
     `models`.`image`,
+    `models`.`url`,
     `locations`.`name` AS `location`,
     `transactions`.`type` AS `transaction_type`,
     `transactions`.`returning`,
@@ -347,10 +434,11 @@ if ($count) {
     ON `transactions`.`user` = `users`.`id`
   ' . $filter['clause'] . '
   ' . ISLE\ViewUtility::sortClause($sort_fields) . '
-  ' . ISLE\ViewUtility::limitClause() . '
+  ' . ISLE\ViewUtility::limitClause($count) . '
         ',
         $filter['params']
     );
+    $today = new DateTime('today');
     while ($row = $stmt->fetch()) {
         echo '
           <tr data-id="' . $row['id'] . '">
@@ -368,14 +456,17 @@ if ($count) {
         }
         echo '  </td>
             <td>' . htmlspecialchars($row['manufacturer']) . '</td>
-            <td>' . htmlspecialchars($row['model']) . '</td>
             <td>' . htmlspecialchars($row['series']) . '</td>
+            <td>' . htmlspecialchars($row['model']) . '</td>
             <td>' . htmlspecialchars($row['description']) . '</td>
             <td>' . htmlspecialchars($row['serial']) . '</td>
             <td>
-              <a href="' . ISLE\Settings::get('web_root') . '/assets/' . $row['id'] . '" class="btn btn-sm btn-info">
-                <i class="bi-info-circle me-1"></i>Details
+              <a href="' . ISLE\ViewUtility::buildUrl('asset', $row['id']) . '" class="btn btn-sm btn-info">
+                <i class="bi-info-circle"></i>
               </a>
+            </td>
+            <td>
+              ' . ($row['url'] ? '<a href="' . $row['url'] . '" target="_blank" class="btn btn-link"><i class="bi-globe2"></i></a>' : '') . '
             </td>
             <td>';
         switch ($row['transaction_type']) {
@@ -385,7 +476,7 @@ if ($count) {
                         $in_returns = in_array($row['id'], $_SESSION['returns']);
                         echo '
               <button class="btn btn-sm btn-warning" title="Check-in" data-transact="' . ISLE\DataModels\TransactionType::CHECK_IN . '">
-                <i class="bi-arrow-down-circle me-1"></i>Check-in
+                <i class="bi-download me-2"></i>Check-in' . ($today > DateTime::createFromFormat('Y-m-d', $row['returning']) ? '<i class="bi-alarm text-danger ms-2" title="Overdue"></i>' : '') . '
               </button>
             </td>
             <td>
@@ -404,7 +495,7 @@ if ($count) {
                     }
                 } else {
                     echo '
-              <span>In Use</span>
+              <span>Checked Out</span>
             </td>
             <td>';
                 }
@@ -426,7 +517,7 @@ if ($count) {
                     $in_cart = in_array($row['id'], $_SESSION['cart']);
                     echo '
               <button class="btn btn-sm btn-primary" title="Check-out" data-transact="' . ISLE\DataModels\TransactionType::CHECK_OUT . '">
-                <i class="bi-arrow-up-circle me-1"></i>Check-out
+                <i class="bi-upload me-2"></i>Check-out
               </button>
             </td>
             <td>
@@ -437,7 +528,7 @@ if ($count) {
                 <i class="bi-cart-dash"></i>
               </button>';
                 } else {
-                    echo 'Idle
+                    echo 'Available
             </td>
             <td>';
                 }

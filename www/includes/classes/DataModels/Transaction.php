@@ -41,12 +41,7 @@ class Transaction extends Node
                 [['value' => $node['asset'], 'type' => \PDO::PARAM_INT]]
             )->fetchColumn();
         }
-        $node['returning'] = in_array(
-            $node['type'],
-            [
-                TransactionType::RESTRICT,
-                TransactionType::UNRESTRICT
-            ]) ? null : $node['returning'] ?? null;
+        $node['returning'] = $node['type'] == TransactionType::CHECK_OUT ? \ISLE\Validate::date($node['returning']) : null;
         return $node;
     }
 }

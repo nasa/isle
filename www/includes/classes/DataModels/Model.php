@@ -16,7 +16,12 @@ class Model extends Node
         } catch (\Exception $e) {
             throw new \Exception(str_replace('String', 'Model', $e->getMessage()));
         }
-        $node['series'] = trim($node['series'] ?? null) ?: null;
+        $node['series'] = trim($node['series'] ?? null);
+        if ($node['series'] == '') {
+           $node['series'] = null;
+        } else if ($node['series'] == \ISLE\ViewUtility::NULL_LABEL) {
+            throw new \Exception('Series cannot be "' . \ISLE\ViewUtility::NULL_LABEL . '"');
+        }
         $node['url'] = trim($node['url'] ?? null) ?: null;
         $node['url'] = is_null($node['url']) ? null : \ISLE\Validate::url($node['url']);
         $node['image'] = $node['image'] ?: null;

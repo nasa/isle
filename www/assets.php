@@ -36,7 +36,7 @@ if ($_POST) {
             $_SESSION['post']['error'] = $e->getMessage();
         }
     }
-    header('Location: ' . ($_SERVER['HTTP_REFERER'] ?: ISLE\Settings::get('web_root') . '/assets')); // Clear POST data
+    header('Location: ' . ($_SERVER['HTTP_REFERER'] ?: ISLE\ViewUtility::buildUrl('assets'))); // Clear POST data
     exit;
 }
 

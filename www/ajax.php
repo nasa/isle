@@ -11,7 +11,6 @@ $errors = [
     8 => 'A PHP extension stopped the file upload.',
 ];
 
-header('Content-type: text/javascript');
 $response = new stdClass();
 try {
     require_once 'includes/config.php';
@@ -78,28 +77,81 @@ try {
             $response->html = trim(ob_get_clean());
             unset($_SESSION['post']);
             break;
-        case 'sql':
+        case 'export':
             if ($_SESSION['user']['role'] < ISLE\DataModels\Role::ADMINISTRATOR) {
                 throw new Exception('You are not authorized to perform this action.');
             }
-            switch ($_REQUEST['action']) {
-                case 'export':
-                    $response->sql = ISLE\Service::export();
+            $filename = $_REQUEST['data'];
+            switch ($_REQUEST['data']) {
+                case 'sql':
+                    $data = gzencode(ISLE\Service::export());
                     break;
-                case 'import':
-                    if (!isset($_FILES) || !isset($_FILES['file'])) {
-                      throw new Exception('Import failed.  No file supplied.');
+                case 'uploads':
+                    $file = tempnam(sys_get_temp_dir(), 'isle');
+                    rename($file, $file . '.tar');
+                    $file .= '.tar';
+                    try {
+                        $phar = new PharData($file, FilesystemIterator::SKIP_DOTS | FilesystemIterator::UNIX_PATHS, null, Phar::TAR);
+                        $phar->buildFromDirectory(ISLE\Settings::get('uploads_path'));
+                        $phar->compress(Phar::GZ);
+                    } catch (Exception $e) {
+                        unlink($file);
+                        $file .= '.gz';
+                        unlink($file);
+                        throw $e;
                     }
-                    if ($_FILES['file']['error'] ?? false) {
-                      throw new Exception($errors[$file['error']]);
-                    }
-                    ISLE\Service::executeStatement(file_get_contents($_FILES['file']['tmp_name']));
-                    $_SESSION['message']['type'] = 'success';
-                    $_SESSION['message']['text'] = 'Import successful.';
+                    unlink($file);
+                    $file .= '.gz';
+                    $data = file_get_contents($file);
+                    unlink($file);
+                    $filename .= '.tar';
                     break;
                 default:
-                    throw new Exception('Unrecogized SQL action: ' . $_REQUEST['action']);
+                    throw new Exception('Unrecognized export: ' . $_REQUEST['data']);
             }
+            header('Content-Type: application/gzip');
+            header('Content-Disposition: attachment; filename="isle.' . $filename . '.gz"');
+            exit($data);
+        case 'import':
+            if ($_SESSION['user']['role'] < ISLE\DataModels\Role::ADMINISTRATOR) {
+                throw new Exception('You are not authorized to perform this action.');
+            }
+            if (!isset($_FILES) || !isset($_FILES['file'])) {
+                throw new Exception('Import failed.  No file supplied.');
+            }
+            if ($_FILES['file']['error'] ?? false) {
+                throw new Exception($errors[$file['error']]);
+            }
+            switch ($_REQUEST['data']) {
+                case 'sql':
+                    $file = file_get_contents($_FILES['file']['tmp_name']);
+                    $data = gzdecode($file);
+                    if ($data === false) {
+                        $file = $data;
+                    }
+                    ISLE\Service::executeStatement($data);
+                    break;
+                case 'uploads':
+                    $file = tempnam(sys_get_temp_dir(), 'isle');
+                    try {
+                        rename($file, $file . '.tar.gz');
+                        $file .= '.tar.gz';
+                        move_uploaded_file($_FILES['file']['tmp_name'], $file);
+                        $phar = new PharData($file);
+                        $phar->decompress();
+                        $file = substr($file, 0, -3);
+                        $phar->extractTo(ISLE\Settings::get('uploads_path'), null, true);
+                    } catch (Exception $e) {
+                        unlink($file);
+                        throw $e;
+                    }
+                    unlink($file);
+                    break;
+                default:
+                    throw new Exception('Unrecogized import: ' . $_REQUEST['data']);
+            }
+            $_SESSION['message']['type'] = 'success';
+            $_SESSION['message']['text'] = 'Import successful.';
             break;
         case 'upload':
             $response->hash = [];
@@ -116,4 +168,5 @@ try {
 } catch (Exception $e) {
     $response->error = $e->getMessage();
 }
+header('Content-type: text/javascript');
 exit(json_encode($response));

@@ -19,6 +19,7 @@ They also wanted to give lab users a way to parametrically search for equipment,
 * PHP 7.1 or later, with extensions:
     * Imagick
     * PDO/pdo_mysql
+    * Zlib (for import/export of data)
 
 ### Installation Guide
 1. Clone the repository and symlink (or copy) the `www` directory to the webserver's document root (or a subdirectory). Example:
@@ -26,7 +27,8 @@ They also wanted to give lab users a way to parametrically search for equipment,
     1. `git clone https://github.com/nasa/isle.git`
     1. `sudo ln -s ~/isle/www /var/www/html/isle`
 1. Configure the webserver
-    1. Configure "pretty" rewrites and max POST body size (see [conf examples](confs/))
+    1. (optional) Configure short URL rewrites (see [conf examples](confs/))
+    1. (optional) Configure max POST body size as the default may be too low
     1. (optional) Configure PHP options `post_max_size` and `upload_max_filesize` as the defaults may be too low
         * Make changes in system `php.ini` or put directives in `www/.user.ini`
     1. Restart the webserver and/or PHP
@@ -47,6 +49,9 @@ This is accomplished by using separate settings for each instance, specifically 
 1. Install the first instance as above
 1. Configure the webserver to rewrite the new instance paths to the source, except for the uploads directory
 1. Modify the `www/includes/settings.php` file to parse a `$_SERVER` (probably `HTTP_HOST` and/or `REQUEST_URI`) to determine which instance is being requested, and return different settings arrays, or return different `settings.php`-like files.
+
+## Usage
+See the [wiki](https://github.com/nasa/isle/wiki)
 
 ## Contributing
 See [CONTRIBUTING.md](CONTRIBUTING.md)
