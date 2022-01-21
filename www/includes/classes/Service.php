@@ -668,7 +668,7 @@ return [
         static::executeStatement(
             '
   LOCK TABLES ' . $table . ' WRITE;
-  SELECT @myLeft := `left`, @myRight := `right`, @myWidth = `right` - `left` + 1 FROM ' . $table . ' WHERE `id` = ?;
+  SELECT @myLeft := `left`, @myRight := `right`, @myWidth := `right` - `left` + 1 FROM ' . $table . ' WHERE `id` = ?;
   DELETE FROM ' . $table . ' WHERE `left` BETWEEN @myLeft AND @myRight;
   UPDATE ' . $table . ' SET `right` = `right` - @myWidth WHERE `right` > @myRight;
   UPDATE ' . $table . ' SET `left` = `left` - @myWidth WHERE `left` > @myRight;

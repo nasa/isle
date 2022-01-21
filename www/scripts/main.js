@@ -262,12 +262,12 @@ class ISLE {
       if (element.value in cache) {
         dropdownElement.innerHTML = '';
         cache[element.value].forEach(child => {
-          dropdownElement.appendChild(child);
+          dropdownElement.append(child);
         });
         dropdown.show(); // Causes hide()
         return;
       }
-      dropdownElement.innerHTML = '<button type="button" class="dropdown-item text-secondary fst-italic" disabled>Loading...<button>';
+      dropdownElement.innerHTML = '<button type="button" class="dropdown-item text-secondary fst-italic" disabled>Loading...</button>';
       ISLE.fetch(`method=autocomplete&field=${element.dataset['autocomplete']}&term=${encodeURIComponent(element.value)}`).then(data => {
         cache[element.value] = [];
         const results = data.results;
