@@ -50,7 +50,7 @@ class ISLE {
         const input = document.createElement('input');
         input.type = 'hidden';
         input.name = 'categories[]';
-        input.value = this.value;
+        input.value = element.closest('.tagsinput').querySelector(`#${source.dataset.target}`).value;
         tag.append(input);
         source.value = '';
         source.insertAdjacentElement('beforebegin', tag);
@@ -251,7 +251,13 @@ class ISLE {
     });
     element.addEventListener('hide.bs.dropdown', event => {
       if (element == document.activeElement) {
-        event.preventDefault();
+        if (dropdownElement.innerHTML != '') {
+          event.preventDefault();
+          return;
+        }
+        setTimeout(() => {
+          element.dispatchEvent(new InputEvent('input'));
+        });
       }
     });
     element.addEventListener('focus', event => {
@@ -259,6 +265,7 @@ class ISLE {
       element.dispatchEvent(new InputEvent('input'));
     });
     element.addEventListener('input', event => {
+      clearTimeout(hideTimeout);
       if (element.value in cache) {
         dropdownElement.innerHTML = '';
         cache[element.value].forEach(child => {
@@ -295,7 +302,7 @@ class ISLE {
               target.dispatchEvent(new Event('change'));
             }
             dropdownElement.innerHTML = '';
-            dropdown.hide();
+            //dropdown.hide();
             //element.focus();
           });
           dropdownItem.addEventListener('blur', event => {
@@ -306,7 +313,7 @@ class ISLE {
           dropdownItem.addEventListener('focus', event => {
             clearTimeout(hideTimeout);
           });
-          dropdownElement.appendChild(dropdownItem);
+          dropdownElement.append(dropdownItem);
           cache[element.value].push(dropdownItem);;
         });
         dropdown.show();

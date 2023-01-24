@@ -641,7 +641,7 @@ class ViewUtility {
       <i class="bi-plus-lg me-1"></i> Add ' . $title . '
     </a>';
         } else {
-            echo '<div class="mt-5"></div>';
+            echo '<div class="btn pe-none">&nbsp;</div>';
         }
         static::collapsibleTree($tree);
         echo '

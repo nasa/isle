@@ -7,7 +7,7 @@ if ($_SESSION['user']['role'] >= ISLE\DataModels\Role::CONTRIBUTOR) {
       <i class="bi-plus-lg me-1"></i> Add Asset
     </a>';
 } else {
-    echo '<div class="mt-5"></div>';
+    echo '<div class="btn pe-none">&nbsp;</div>';
 }
 $query_params = ISLE\ViewUtility::queryParams();
 ?>
@@ -264,24 +264,53 @@ $count = ISLE\Service::executeStatement(
     $filter['params']
 )->fetchColumn();
 ISLE\ViewUtility::pager($count);
-echo '
-      <div class="d-flex ms-3" method="get">';
-        ISLE\ViewUtility::hiddenQuery([], ['q', 'page', 'overdue', 'manufacturers', 'models', 'series', 'attributes']);
-echo '
+ISLE\ViewUtility::hiddenQuery([], ['q', 'user', 'page', 'overdue', 'manufacturers', 'models', 'series', 'attributes']);
+?>
+      <div class="d-flex ms-3" method="get">
         <div class="input-group">
-          <div class="input-group-text"><i class="bi-search"></i></div>
-          <input type="search" class="form-control" name="q" placeholder="Search results" value="' . (ISLE\ViewUtility::queryParams()['q'] ?? '') . '" aria-label="Search results">
+          <input type="search" class="form-control" name="q" placeholder="Search results" value="<?= ISLE\ViewUtility::queryParams()['q'] ?? '' ?>" aria-label="Search results">
+          <button type="submit" class="btn btn-primary"><i class="bi-search"></i></button>
         </div>
+<?php
+if ($_SESSION['user']['role'] == ISLE\DataModels\Role::ADMINISTRATOR) {
+    if (isset($query_params['user'])) {
+        $query_params['user_name'] = ISLE\Service::executeStatement('
+SELECT `name`
+FROM `'. ISLE\Settings::get('table_prefix') . 'users`
+WHERE `id` = ?
+            ', [['value' => $query_params['user'], 'type' => \PDO::PARAM_INT]])->fetchColumn();
+    }
+?>
+        <div class="input-group ms-3">
+          <input type="text" class="form-control singular" name="user_name" data-autocomplete="users" data-target="user" placeholder="Filter by user" value="<?= htmlspecialchars($query_params['user_name'] ?? ''); ?>"<?= ($query_params['user_name'] ?? false) ? ' readonly' : '' ?>>
+          <?= ($query_params['user_name'] ?? false) ? '<div class="btn text-secondary position-absolute bottom-0 start-0" data-role="clear"><i class="bi-x-lg"></i></div>' : '' ?>
+          <input type="hidden" id="user" name="user" value="<?= htmlspecialchars($query_params['user'] ?? ''); ?>">
+          <div class="input-group-text"><i class="bi-person-circle"></i></div>
+        </div>
+<?php
+} else if (isset($query_params['user']) && $query_params['user'] == $_SESSION['user']['id']) {
+    $query_params['user_name'] = $_SESSION['user']['name'];
+?>
+        <div class="input-group ms-3">
+          <div class="input-group-text form-control overflow-hidden">
+            <span class="ms-4"><?= htmlspecialchars($_SESSION['user']['name'] ?? '') ?></span>
+          </div>
+          <div class="btn position-absolute start-0 bottom-0" data-role="remove" data-target=".input-group"><i class="bi-x-lg"></i></div>
+          <input type="hidden" id="user" name="user" value="<?= htmlspecialchars($query_params['user'] ?? ''); ?>">
+          <div class="input-group-text"><i class="bi-person-circle"></i></div>
+        </div>
+<?php
+}
+?>
         <div class="input-group ms-3">
           <div class="input-group-text">
-            <i class="bi-alarm"></i>
-          </div>
-          <div class="input-group-text">
-            <input class="form-check-input mt-0" type="checkbox" id="overdue" name="overdue"' . (($query_params['overdue'] ?? false) ? ' checked' : '') . '>
-            <label for="overdue" class="text-danger ms-2">Overdue</label>
+            <input class="form-check-input mt-0" type="checkbox" id="overdue" name="overdue"<?= ($query_params['overdue'] ?? false) ? ' checked' : '' ?>>
+            <label for="overdue" class="ms-2">Overdue</label>
+            <i class="bi-alarm ms-2"></i>
           </div>
         </div>
-      </div>';
+      </div>
+<?php
 $checked_out = ISLE\Service::executeStatement(
     '
   SELECT COUNT(*)
@@ -309,7 +338,7 @@ if ($checked_out && $_SESSION['user']['role'] >= ISLE\DataModels\Role::USER) {
 }
 ?>
     </div>
-    <div class="row bg-light mt-3 mb-1 py-3">
+    <div class="row py-3">
 <?php
 ?>
       <div class="col-auto">

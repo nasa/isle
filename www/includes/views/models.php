@@ -1,20 +1,49 @@
 <div class="d-flex">
-  <div class="d-table flex-grow-1">
-    <div class="d-flex">
+  <aside class="sidebar pe-3">
 <?php
 if ($_SESSION['user']['role'] >= ISLE\DataModels\Role::CONTRIBUTOR) {
     echo '
-    <a href="#" class="btn btn-primary me-3" data-form="modelForm">
+    <a href="#" class="btn btn-primary" data-form="modelForm">
       <i class="bi-plus-lg me-1"></i>
       Add Model
     </a>';
+} else {
+    echo '
+    <div class="btn pe-none">&nbsp;</div>';
 }
+ISLE\ViewUtility::collapsibleTree('categories');
+?>
+  </aside>
+  <div class="d-table flex-grow-1">
+    <div class="d-flex">
+<?php
 $filter['clause'] = ' WHERE 1';
 $filter['params'] = [];
+$query_params = ISLE\ViewUtility::queryParams();
+if (isset($query_params['categories'])) {
+    $filter['clause'] .= ' AND `models`.`id` IN (
+  SELECT `model`
+  FROM `' . ISLE\Settings::get('table_prefix') . 'model_categories`
+  WHERE `category` IN (
+    SELECT `categories`.`id`
+    FROM
+      `' . ISLE\Settings::get('table_prefix') . 'categories` AS `categories`,
+      `' . ISLE\Settings::get('table_prefix') . 'categories` AS `ancestors`
+    WHERE
+      `categories`.`left` BETWEEN `ancestors`.`left` AND `ancestors`.`right`
+      AND `ancestors`.`id` = ?
+  )
+)';
+    $filter['params'][] = ['value' => $query_params['categories'], 'type' => \PDO::PARAM_INT];
+}
 $count = ISLE\Service::executeStatement(
     '
   SELECT COUNT(*)
-  FROM `' . ISLE\Settings::get('table_prefix') . 'models`
+  FROM `' . ISLE\Settings::get('table_prefix') . 'models` AS `models`
+  LEFT JOIN `' . ISLE\Settings::get('table_prefix') . 'manufacturers` AS `manufacturers`
+    ON `models`.`manufacturer` = `manufacturers`.`id`
+  LEFT JOIN `' . ISLE\Settings::get('table_prefix') . 'assets` AS `assets`
+    ON `models`.`id` = `assets`.`model`
   ' . $filter['clause'] . '
     ',
     $filter['params']
@@ -52,7 +81,7 @@ if ($count) {
   SELECT
     `models`.*,
     `manufacturers`.`name` AS `manufacturer_name`,
-    COUNT(*) AS `assets`
+    COUNT(`assets`.`id`) AS `assets`
   FROM `' . ISLE\Settings::get('table_prefix') . 'models` AS `models`
   LEFT JOIN `' . ISLE\Settings::get('table_prefix') . 'manufacturers` AS `manufacturers`
     ON `models`.`manufacturer` = `manufacturers`.`id`
@@ -62,7 +91,8 @@ if ($count) {
   GROUP BY `models`.`id`
   ' . ISLE\ViewUtility::sortClause($sort_fields) . '
   ' . ISLE\ViewUtility::limitClause($count) . '
-        ');
+        ',
+        $filter['params']);
     while ($row = $stmt->fetch()) {
         echo '
           <tr data-id="' . $row['id'] . '">

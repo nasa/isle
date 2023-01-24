@@ -16,12 +16,12 @@ class Settings
         // Load from file once
         if (!is_array(static::$settings)) {
             // Default values
-            $web_root = rtrim(strtok($_SERVER['REQUEST_URI'], '?'), '/');
+            $web_root = rtrim(strtok($_SERVER['REQUEST_URI'] ?? '', '?'), '/');
             static::$settings = [
                 'autocomplete_limit' => 10,
-                'bs_css' => '<link href="https://cdn.jsdelivr.net/npm/bootstrap@5.1.3/dist/css/bootstrap.min.css" rel="stylesheet" integrity="sha384-1BmE4kWBq78iYhFldvKuhfTAU6auU8tT94WrHftjDbrCEXSU1oBoqyl2QvZ6jIW3" crossorigin="anonymous">',
-                'bs_icons' => '<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.6.0/font/bootstrap-icons.css" integrity="sha256-xI9svxPNgINGMuNc6T4pgY5QN385llAJtoyzuf3rcbI=" crossorigin="anonymous">',
-                'bs_js' => '<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.1.3/dist/js/bootstrap.bundle.min.js" integrity="sha384-ka7Sk0Gln4gmtz2MlQnikT1wXgYsOg+OMhuP+IlRH9sENBO0LRn5q+8nbTov4+1p" crossorigin="anonymous"></script>',
+                'bs_css' => '<link href="https://cdn.jsdelivr.net/npm/bootstrap@5/dist/css/bootstrap.min.css" rel="stylesheet" crossorigin="anonymous">',
+                'bs_icons' => '<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1/font/bootstrap-icons.css" crossorigin="anonymous">',
+                'bs_js' => '<script src="https://cdn.jsdelivr.net/npm/bootstrap@5/dist/js/bootstrap.bundle.min.js" crossorigin="anonymous"></script>',
                 'footer' => [
                     'center' => '<a href="https://github.com/nasa/isle/issues" target="_blank" class="btn link-secondary p-0">Got Feedback?</a>',
                     'end' => '<a href="https://github.com/nasa/isle/wiki" target="_blank" class="btn link-secondary p-0">Help<i class="bi-question-circle ms-2"></i></a>',
@@ -60,11 +60,13 @@ class Settings
     {
         $git_path = realpath(__DIR__ . '/../../../.git');
         if ($git_path) {
-            $head = file_get_contents($git_path . '/HEAD');
-            if (preg_match('/ref: (.*)$/', $head, $matches)) {
-                $commit_hash = file_get_contents($git_path . '/' . $matches[1]);
-                $commit_string = '.dev-' . substr($commit_hash, 0, 6);
-            }
+            try {
+                $head = file_get_contents($git_path . '/HEAD');
+                if (preg_match('/ref: (.*)$/', $head, $matches)) {
+                    $commit_hash = file_get_contents($git_path . '/' . $matches[1]);
+                    $commit_string = '.dev-' . substr($commit_hash, 0, 6);
+                }
+            } catch (\Exception $e) {}
         }
 
         return sprintf(

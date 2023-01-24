@@ -2,7 +2,8 @@
 $query_params = ISLE\ViewUtility::queryParams();
 ?>
 <div class="d-flex">
-  <aside class="sidebar mt-4 pe-3 pt-3">
+  <aside class="sidebar pe-3">
+    <div class="btn pe-none">&nbsp;</div>
     <ul class="btn-toggle-nav list-unstyled my-2">
       <li>
         <button class="btn btn-toggle align-items-center rounded" data-bs-toggle="collapse" data-bs-target="#types" aria-expanded="false"></button>
@@ -117,7 +118,7 @@ ISLE\ViewUtility::hiddenQuery([], ['page', 'q', 'users', 'model']);
 ?>
         <div class="input-group">
           <input type="search" class="form-control" name="q" placeholder="Search results" aria-label="Search results" value="<?= $query_params['q'] ?? '' ?>">
-          <div class="input-group-text"><i class="bi-search"></i></div>
+          <button type="submit" class="btn btn-primary"><i class="bi-search"></i></button>
         </div>
         <div class="input-group ms-3">
           <input type="text" class="form-control singular" name="user_name" data-autocomplete="users" data-target="user" placeholder="Filter by user" value="<?= htmlspecialchars($query_params['user_name'] ?? ''); ?>"<?= ($query_params['user_name'] ?? false) ? ' readonly' : '' ?>>
