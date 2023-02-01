@@ -24,34 +24,32 @@ class ViewUtility {
 
     public static function attachments($node, $id)
     {
-        return Service::executeStatement(
-            '
+        return Service::executeStatement('
   SELECT
     `uploads`.`hash`,
     `uploads`.`image`,
     `attachments`.`name`,
     "' . $node . '" AS `type`
-  FROM `' . Settings::get('table_prefix') . $node . '_attachments` AS `attachments`
-  LEFT JOIN `' . Settings::get('table_prefix') . 'uploads` AS `uploads`
-    ON `attachments`.`attachment` = `uploads`.`hash`
-  WHERE `attachments`.`' . $node . '` = ?
-            ',
+  FROM
+    `' . Settings::get('table_prefix') . $node . '_attachments` AS `attachments`
+    LEFT JOIN `' . Settings::get('table_prefix') . 'uploads` AS `uploads`
+      ON `attachments`.`attachment` = `uploads`.`hash`
+  WHERE `attachments`.`' . $node . '` = ?',
             [['value' => $id, 'type' => \PDO::PARAM_STR]]
         )->fetchAll();
     }
 
     public static function attributes($node, $id)
     {
-        return Service::executeStatement(
-            '
+        return Service::executeStatement('
   SELECT
     `' . $node . '_attributes`.*,
     `attributes`.`name`
-  FROM `' . Settings::get('table_prefix') . $node . '_attributes` AS `' . $node . '_attributes`
-  LEFT JOIN `' . Settings::get('table_prefix') . 'attributes` AS `attributes`
-    ON `' . $node . '_attributes`.`attribute` = `attributes`.`id`
-  WHERE `' . $node . '_attributes`.`' . $node . '` = ?
-            ',
+  FROM
+    `' . Settings::get('table_prefix') . $node . '_attributes` AS `' . $node . '_attributes`
+    LEFT JOIN `' . Settings::get('table_prefix') . 'attributes` AS `attributes`
+      ON `' . $node . '_attributes`.`attribute` = `attributes`.`id`
+  WHERE `' . $node . '_attributes`.`' . $node . '` = ?',
             [['value' => $id, 'type' => \PDO::PARAM_STR]]
         )->fetchAll();
     }
@@ -61,12 +59,10 @@ class ViewUtility {
         if (!count($ids)) {
             return;
         }
-        $stmt = Service::executeStatement(
-            '
+        $stmt = Service::executeStatement('
   SELECT *
   FROM `' . Settings::get('table_prefix') . 'attributes`
-  WHERE `id` IN (' . implode(',', array_fill(0, count($ids), '?')). ')
-            ',
+  WHERE `id` IN (' . implode(',', array_fill(0, count($ids), '?')). ')',
             array_map(function($id) { return ['value' => intval($id), 'type' => \PDO::PARAM_INT]; }, $ids)
         );
         while ($attribute = $stmt->fetch()) {
@@ -74,8 +70,7 @@ class ViewUtility {
       <div class="col-auto">
         <label for="attribute-' . $attribute['id'] . '" class="fw-bold">' . $attribute['name'] . '</label><a href="#" class="float-end link-secondary" data-role="remove" data-target=".col-auto"><i class="bi-x"></i></a>
         <select id="attribute-' . $attribute['id'] . '" name="attributes[' . $attribute['id'] . '][]" class="form-select" multiple>';
-            $values = Service::executeStatement(
-                '
+            $values = Service::executeStatement('
   SELECT NULL AS `value`
   UNION
   SELECT DISTINCT `value`
@@ -85,8 +80,7 @@ class ViewUtility {
   SELECT DISTINCT `value`
   FROM `' . Settings::get('table_prefix') . 'asset_attributes` AS `asset_attributes`
   WHERE `attribute` = ?
-  ORDER BY `value`
-                ',
+  ORDER BY `value`',
                 [
                     ['value' => $attribute['id'], 'type' => \PDO::PARAM_INT],
                     ['value' => $attribute['id'], 'type' => \PDO::PARAM_INT]
@@ -125,8 +119,7 @@ class ViewUtility {
   FROM `' . Settings::get('table_prefix') . 'attributes`
   WHERE
     `name` LIKE ?
-    OR `name` LIKE ?
-                ';
+    OR `name` LIKE ?';
                 break;
             case 'models':
                 $query = '
@@ -140,8 +133,10 @@ class ViewUtility {
       " ",
       `models`.`description`
     ) AS `label`
-  FROM `' . Settings::get('table_prefix') . 'models` AS `models`
-  LEFT JOIN `' . Settings::get('table_prefix') . 'manufacturers` AS `manufacturers` ON `models`.`manufacturer` = `manufacturers`.`id`
+  FROM
+    `' . Settings::get('table_prefix') . 'models` AS `models`
+    LEFT JOIN `' . Settings::get('table_prefix') . 'manufacturers` AS `manufacturers`
+      ON `models`.`manufacturer` = `manufacturers`.`id`
   WHERE
     `manufacturers`.`name` LIKE ?
     OR `manufacturers`.`name` LIKE ?
@@ -150,8 +145,7 @@ class ViewUtility {
     OR `models`.`series` LIKE ?
     OR `models`.`series` LIKE ?
     OR `models`.`description` LIKE ?
-    OR `models`.`description` LIKE ?
-                ';
+    OR `models`.`description` LIKE ?';
                 break;
             case 'manufacturers':
                 $query = '
@@ -161,8 +155,7 @@ class ViewUtility {
   FROM `' . Settings::get('table_prefix') . $field . '`
   WHERE
     `name` LIKE ?
-    OR `name` LIKE ?
-                ';
+    OR `name` LIKE ?';
                 break;
             case 'categories':
             case 'locations':
@@ -170,8 +163,9 @@ class ViewUtility {
   SELECT
     `nodes`.`id` AS `value`,
     GROUP_CONCAT(`parents`.`name` ORDER BY `parents`.`left` ASC SEPARATOR " &gt; ") AS `label`
-  FROM `' . Settings::get('table_prefix') . $field . '` AS `nodes`
-  CROSS JOIN `' . Settings::get('table_prefix') . $field . '` AS `parents`
+  FROM
+    `' . Settings::get('table_prefix') . $field . '` AS `nodes`
+    CROSS JOIN `' . Settings::get('table_prefix') . $field . '` AS `parents`
   WHERE
     `nodes`.`left` BETWEEN `parents`.`left` AND `parents`.`right`
     AND `parents`.`id` != 1
@@ -179,8 +173,7 @@ class ViewUtility {
       `nodes`.`name` LIKE ?
       OR `nodes`.`name` LIKE ?
     )
-  GROUP BY `nodes`.`id`
-                ';
+  GROUP BY `nodes`.`id`';
                 break;
             case 'users':
                 if ($_SESSION['user']['role'] < DataModels\Role::ADMINISTRATOR) {
@@ -193,8 +186,7 @@ class ViewUtility {
   FROM `' . Settings::get('table_prefix') . 'users`
   WHERE
     `name` LIKE ?
-    OR `name` LIKE ?
-                ';
+    OR `name` LIKE ?';
                 break;
             default:
                 throw new \Exception('Autocomplete not available for ' . $field);
@@ -213,12 +205,12 @@ class ViewUtility {
 
     public static function categoryTreeStrings($id, $separator = ' > ')
     {
-        return Service::executeStatement(
-            '
+        return Service::executeStatement('
   SELECT
     GROUP_CONCAT(`ancestors`.`name` ORDER BY `ancestors`.`left` ASC SEPARATOR "' . $separator . '") AS `name`
-  FROM `' . Settings::get('table_prefix') . 'categories` AS `nodes`
-  CROSS JOIN `' . Settings::get('table_prefix') . 'categories` AS `ancestors`
+  FROM
+    `' . Settings::get('table_prefix') . 'categories` AS `nodes`
+    CROSS JOIN `' . Settings::get('table_prefix') . 'categories` AS `ancestors`
   WHERE
     `nodes`.`left` BETWEEN `ancestors`.`left` AND `ancestors`.`right`
     AND `ancestors`.`id` != 1
@@ -228,8 +220,7 @@ class ViewUtility {
       WHERE `model` = ?
     )
   GROUP BY `nodes`.`id`
-  ORDER BY `nodes`.`name`
-            ',
+  ORDER BY `nodes`.`name`',
             [['value' => $id, 'type' => \PDO::PARAM_INT]]
         )->fetchAll(\PDO::FETCH_COLUMN, 0);
     }
@@ -237,20 +228,19 @@ class ViewUtility {
     public static function collapsibleTree($tree)
     {
         $stmt = Service::executeStatement('
-          SELECT
-            `nodes`.*,
-            (
-              SELECT `id`
-              FROM `' . Settings::get('table_prefix') . $tree . '` AS `ancestors`
-              WHERE
-                `nodes`.`left` BETWEEN `ancestors`.`left` AND `ancestors`.`right`
-                AND `nodes`.`id` != `ancestors`.`id`
-              ORDER BY `ancestors`.`right` - `ancestors`.`left` ASC
-              LIMIT 1
-            ) AS `parent`
-          FROM `' . Settings::get('table_prefix') . $tree . '` AS `nodes`
-          ORDER BY `nodes`.`name`
-        ');
+  SELECT
+    `nodes`.*,
+    (
+      SELECT `id`
+      FROM `' . Settings::get('table_prefix') . $tree . '` AS `ancestors`
+      WHERE
+        `nodes`.`left` BETWEEN `ancestors`.`left` AND `ancestors`.`right`
+        AND `nodes`.`id` != `ancestors`.`id`
+      ORDER BY `ancestors`.`right` - `ancestors`.`left` ASC
+      LIMIT 1
+    ) AS `parent`
+  FROM `' . Settings::get('table_prefix') . $tree . '` AS `nodes`
+  ORDER BY `nodes`.`name`');
         $nodes = [];
         $parents = [];
         while ($node = $stmt->fetch()) {
@@ -547,19 +537,18 @@ class ViewUtility {
         if (!count($ids)) {
             return [];
         }
-        return Service::executeStatement(
-            '
+        return Service::executeStatement('
   SELECT
     GROUP_CONCAT(`ancestors`.`name` ORDER BY `ancestors`.`left` ASC SEPARATOR "' . $separator . '") AS `name`
-  FROM `' . Settings::get('table_prefix') . $tree . '` AS `nodes`
-  CROSS JOIN `' . Settings::get('table_prefix') . $tree . '` AS `ancestors`
+  FROM
+    `' . Settings::get('table_prefix') . $tree . '` AS `nodes`
+    CROSS JOIN `' . Settings::get('table_prefix') . $tree . '` AS `ancestors`
   WHERE
     `nodes`.`left` BETWEEN `ancestors`.`left` AND `ancestors`.`right`
     AND `ancestors`.`id` != 1
     AND `nodes`.`id` IN (' . implode(',', array_fill(0, count($ids), '?')) . ')
   GROUP BY `nodes`.`id`
-  ORDER BY `nodes`.`name`
-            ',
+  ORDER BY `nodes`.`name`',
             array_map(
                 function($id) { return ['value' => $id, 'type' => \PDO::PARAM_INT]; },
                 $ids
@@ -569,8 +558,7 @@ class ViewUtility {
 
     public static function treeNodeForm($tree, $title)
     {
-        $stmt = Service::executeStatement(
-                '
+        $stmt = Service::executeStatement('
   SELECT
     `nodes`.*,
     (
@@ -583,9 +571,7 @@ class ViewUtility {
       LIMIT 1
     ) AS `parent`
   FROM `' . Settings::get('table_prefix') . $tree . '` AS `nodes`
-  ORDER BY `nodes`.`name`
-                '
-        );
+  ORDER BY `nodes`.`name`');
         $match = false;
         $nodes_by_id = [];
         $nodes_by_parent = [];
@@ -653,8 +639,7 @@ class ViewUtility {
         if (isset($query_params[$tree])) {
             $filter['clause'] .= '
  AND `left` > (SELECT `left` FROM `'. Settings::get('table_prefix') . $tree . '` WHERE `id` = ?)
- AND `right` < (SELECT `right` FROM `' . Settings::get('table_prefix') . $tree . '` WHERE `id` = ?)
-            ';
+ AND `right` < (SELECT `right` FROM `' . Settings::get('table_prefix') . $tree . '` WHERE `id` = ?)';
             $filter['params'][] = ['value' => $query_params[$tree], 'type' => \PDO::PARAM_INT];
             $filter['params'][] = ['value' => $query_params[$tree], 'type' => \PDO::PARAM_INT];
         }
@@ -689,29 +674,28 @@ class ViewUtility {
         <tbody>';
             $start = isset($query_params['page']) ? intval($query_params['page']) - 1 : 0;
             $start = max(0, min(floor($count / Settings::get('results_per_page')), $start));
-            $stmt = Service::executeStatement(
-                '
-SELECT
-  `nodes`.`id`,
-  `nodes`.`name` AS `name`,
-  GROUP_CONCAT(`ancestors`.`name` ORDER BY `ancestors`.`left` ASC SEPARATOR " &gt; ") AS `ancestry`
-FROM `' . Settings::get('table_prefix') . $tree . '` AS `nodes`
-CROSS JOIN `' . Settings::get('table_prefix') . $tree . '` AS `ancestors`
-WHERE
-  `nodes`.`left` BETWEEN `ancestors`.`left` AND `ancestors`.`right`
-  AND `ancestors`.`left` > (
-    SELECT `left` FROM `' . Settings::get('table_prefix') . $tree . '`
-    WHERE `id` = ?
-  )
-  AND `nodes`.`id` IN (
-    SELECT `id`
-    FROM `' . Settings::get('table_prefix') . $tree . '`
-    ' . $filter['clause'] . '
-  )
-GROUP BY `nodes`.`id`
-' . static::sortClause($sort_fields) . '
-' . static::limitClause($count) . '
-                ',
+            $stmt = Service::executeStatement('
+  SELECT
+    `nodes`.`id`,
+    `nodes`.`name` AS `name`,
+    GROUP_CONCAT(`ancestors`.`name` ORDER BY `ancestors`.`left` ASC SEPARATOR " &gt; ") AS `ancestry`
+  FROM
+    `' . Settings::get('table_prefix') . $tree . '` AS `nodes`
+    CROSS JOIN `' . Settings::get('table_prefix') . $tree . '` AS `ancestors`
+  WHERE
+    `nodes`.`left` BETWEEN `ancestors`.`left` AND `ancestors`.`right`
+    AND `ancestors`.`left` > (
+      SELECT `left` FROM `' . Settings::get('table_prefix') . $tree . '`
+      WHERE `id` = ?
+    )
+    AND `nodes`.`id` IN (
+      SELECT `id`
+      FROM `' . Settings::get('table_prefix') . $tree . '`
+      ' . $filter['clause'] . '
+    )
+  GROUP BY `nodes`.`id`
+  ' . static::sortClause($sort_fields) . '
+  ' . static::limitClause($count),
                 array_merge([['value' => $query_params[$tree] ?? 1, 'type' => \PDO::PARAM_INT]], $filter['params'])
             );
             while ($node = $stmt->fetch()) {

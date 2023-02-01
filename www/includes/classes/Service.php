@@ -34,9 +34,7 @@ class Service
     public static function authenticateUser($email, $password)
     {
         $user = static::executeStatement(
-            '
-  SELECT * FROM `' . Settings::get('table_prefix') . 'users` WHERE LOWER(`email`) = LOWER(?)
-            ',
+            'SELECT * FROM `' . Settings::get('table_prefix') . 'users` WHERE LOWER(`email`) = LOWER(?)'
             [
                 [
                     'value' => $email,
@@ -222,8 +220,7 @@ return [
         $collation = 'utf8_general_ci';
         $table_options = 'ENGINE ' . $engine . ' CHARACTER SET ' . $character_set . ' COLLATE ' . $collation;
 
-        static::exec(
-            '
+        static::exec('
   CREATE TABLE IF NOT EXISTS `' . $table_prefix . 'roles` (
     `id` INT(10) UNSIGNED NOT NULL PRIMARY KEY AUTO_INCREMENT,
     `name` VARCHAR(255) NOT NULL UNIQUE
@@ -614,15 +611,13 @@ return [
     {
         static::checkDuplicateTreeNode($table, $name, $parent);
         $table = '`' . Settings::get('table_prefix') . $table . '`';
-        return static::insertStatement(
-            '
+        return static::insertStatement('
   LOCK TABLES ' . $table . ' WRITE;
   SELECT @newLeft := `right` FROM ' . $table . ' WHERE `id` = ?;
   UPDATE ' . $table . ' SET `right` = `right` + 2 WHERE `right` >= @newLeft;
   UPDATE ' . $table . ' SET `left` = `left` + 2 WHERE `left` > @newLeft;
   INSERT INTO ' . $table . ' (`name`,`left`,`right`) VALUES (?, @newLeft, @newLeft + 1);
-  UNLOCK TABLES;
-            ',
+  UNLOCK TABLES;',
             [
                 ['value' => $parent, 'type' => \PDO::PARAM_INT],
                 ['value' => $name, 'type' => \PDO::PARAM_STR]
@@ -633,8 +628,7 @@ return [
     public static function checkDuplicateTreeNode($table, $name, $parent, $node = 0)
     {
         $table = '`' . Settings::get('table_prefix') . $table . '`';
-        $stmt = static::executeStatement(
-            '
+        $stmt = static::executeStatement('
   SELECT
     1
   FROM ' . $table . ' AS `nodes`
@@ -643,8 +637,7 @@ return [
     `nodes`.`left` BETWEEN `parents`.`left` AND `parents`.`right`
     AND `parents`.`id` = ?
     AND `nodes`.`name` = ?
-    AND `nodes`.`id` != ?
-            ',
+    AND `nodes`.`id` != ?',
             [
                 ['value' => $parent, 'type' => \PDO::PARAM_INT],
                 ['value' => $name, 'type' => \PDO::PARAM_STR],
@@ -665,15 +658,13 @@ return [
     public static function deleteTreeNode($table, $id)
     {
         $table = '`' . Settings::get('table_prefix') . $table . '`';
-        static::executeStatement(
-            '
+        static::executeStatement('
   LOCK TABLES ' . $table . ' WRITE;
   SELECT @myLeft := `left`, @myRight := `right`, @myWidth := `right` - `left` + 1 FROM ' . $table . ' WHERE `id` = ?;
   DELETE FROM ' . $table . ' WHERE `left` BETWEEN @myLeft AND @myRight;
   UPDATE ' . $table . ' SET `right` = `right` - @myWidth WHERE `right` > @myRight;
   UPDATE ' . $table . ' SET `left` = `left` - @myWidth WHERE `left` > @myRight;
-  UNLOCK TABLES;
-            ',
+  UNLOCK TABLES;',
             [['value' => $id, 'type' => \PDO::PARAM_INT]]
         );
     }
@@ -711,14 +702,12 @@ return [
     public static function moveTreeNode($table, $id, $parent)
     {
         $table = Settings::get('table_prefix') . $table;
-        $invalid = static::executeStatement(
-            '
+        $invalid = static::executeStatement('
   SELECT
     (SELECT `left` FROM `' . $table . '` WHERE `id` = ?) BETWEEN
       (SELECT `left` FROM `' . $table . '` WHERE `id` = ?)
       AND
-      (SELECT `right` FROM `' . $table . '` WHERE `id` = ?)
-            ',
+      (SELECT `right` FROM `' . $table . '` WHERE `id` = ?)',
             [
                 ['value' => $parent, 'type' => \PDO::PARAM_INT],
                 ['value' => $id, 'type' => \PDO::PARAM_INT],
@@ -728,8 +717,7 @@ return [
         if ($invalid) {
             throw new \Exception('Move failed: target parent must be ancestor.'); 
         }
-        $stmt = static::executeStatement(
-            '
+        $stmt = static::executeStatement('
   LOCK TABLES `' . $table . '` WRITE;
   SELECT @nodeLeft := `left`, @nodeRight := `right`, @nodeSize := `right` - `left` + 1 FROM `' . $table . '` WHERE `id` = ?;
   SELECT @maxRight := MAX(`right`) FROM `' . $table . '`;
@@ -740,8 +728,7 @@ return [
   UPDATE `' . $table . '` SET `right` = `right` + @nodeSize WHERE `right` >= @parentLeft AND `right` <= @maxRight; # Same as adding
   UPDATE `' . $table . '` SET `left` = `left` + @nodeSize WHERE `left` > @parentLeft AND `left` <= @maxRight; # Same as adding
   UPDATE `' . $table . '` SET `left` = `left` - @maxRight - @nodeLeft + @parentLeft + 1, `right` = `right` - @maxRight - @nodeLeft + @parentLeft + 1 WHERE `left` > @maxRight;
-  UNLOCK TABLES;
-            ',
+  UNLOCK TABLES;',
             [
                 ['value' => $id, 'type' => \PDO::PARAM_INT],
                 ['value' => $parent, 'type' => \PDO::PARAM_INT]
@@ -758,15 +745,13 @@ return [
     public static function addAsset($node)
     {
         $node = DataModels\Asset::validate($node);
-        $id =  static::insertStatement(
-            '
+        $id =  static::insertStatement('
   INSERT INTO `' . Settings::get('table_prefix') . 'assets` (
     `model`,
     `location`,
     `serial`
   )
-  VALUES (?, ?, ?)
-            ',
+  VALUES (?, ?, ?)',
             [
                 ['value' => $node['model'], 'type' => \PDO::PARAM_INT],
                 ['value' => $node['location'], 'type' => \PDO::PARAM_INT],
@@ -781,11 +766,9 @@ return [
     public static function addAttribute($node)
     {
         $node = DataModels\Attribute::validate($node);
-        return static::insertStatement(
-            '
+        return static::insertStatement('
   INSERT INTO `' . Settings::get('table_prefix') . 'attributes` (`name`)
-  VALUES (?)
-            ',
+  VALUES (?)',
             [['value' => $node['name'], 'type' => \PDO::PARAM_STR]]
         );
     }
@@ -793,8 +776,7 @@ return [
     public static function addModel($node)
     {
         $node = DataModels\Model::validate($node);
-        $id = static::insertStatement(
-            '
+        $id = static::insertStatement('
   INSERT INTO `' . Settings::get('table_prefix') . 'models` (
     `description`,
     `manufacturer`,
@@ -803,8 +785,7 @@ return [
     `url`,
     `image`
   )
-  VALUES (?, ?, ?, ?, ?, NULLIF(?,""))
-            ',
+  VALUES (?, ?, ?, ?, ?, NULLIF(?,""))',
             [
                 ['value' => $node['description'], 'type' => \PDO::PARAM_STR],
                 ['value' => $node['manufacturer'], 'type' => \PDO::PARAM_INT],
@@ -834,23 +815,19 @@ return [
     public static function addManufacturer($node)
     {
         $node = DataModels\Manufacturer::validate($node);
-        return static::insertStatement(
-            '
+        return static::insertStatement('
   INSERT INTO `' . Settings::get('table_prefix') . 'manufacturers` (`name`)
-  VALUES (?)
-            ',
+  VALUES (?)',
             [['value' => $node['name'], 'type' => \PDO::PARAM_STR]]
         );
     }
 
     public static function addTransaction($node) {
         $node = DataModels\Transaction::validate($node);
-        return static::insertStatement(
-            '
+        return static::insertStatement('
   INSERT INTO `' . Settings::get('table_prefix') . 'transactions`
   ( `type`, `user`, `asset`, `location`, `returning`, `notes`)
-  VALUES (?, ?, ?, ?, ?, ?)
-            ',
+  VALUES (?, ?, ?, ?, ?, ?)',
             [
                 ['value' => $node['type'], 'type' => \PDO::PARAM_INT],
                 ['value' => $node['user'], 'type' => \PDO::PARAM_INT],
@@ -916,15 +893,13 @@ return [
         if (!move_uploaded_file($file['tmp_name'], $dir . '/' . $hash)) {
             throw new \Exception('Failed to save upload: ' . $file['name']);
         }
-        static::executeStatement(
-            '
+        static::executeStatement('
   INSERT INTO `' . Settings::get('table_prefix') . 'uploads` (
     `hash`,
     `image`
   )
   VALUES (?, ?)
-  ON DUPLICATE KEY UPDATE `hash` = VALUES(`hash`)
-           ',
+  ON DUPLICATE KEY UPDATE `hash` = VALUES(`hash`)',
            [
                ['value' => $hash, 'type' => \PDO::PARAM_STR],
                ['value' => $image, 'type' => \PDO::PARAM_INT]
@@ -936,13 +911,11 @@ return [
     public static function addUser($user)
     {
         $user = DataModels\User::validate($user);
-        return static::insertStatement(
-            '
+        return static::insertStatement('
   INSERT INTO `' . Settings::get('table_prefix') . 'users` (
     `name`, `email`, `hash`, `role`
   )
-  VALUES (?, ?, ?, ?)
-            ',
+  VALUES (?, ?, ?, ?)',
             [
                 ['value' => $user['name'], 'type' => \PDO::PARAM_STR],
                 ['value' => $user['email'], 'type' => \PDO::PARAM_STR],
@@ -1010,8 +983,7 @@ return [
 
     protected static function deleteOrphanUploads()
     {
-        $stmt = static::executeStatement(
-            '
+        $stmt = static::executeStatement('
   SELECT *
   FROM `'. Settings::get('table_prefix') . 'uploads`
   WHERE
@@ -1041,8 +1013,7 @@ return [
                 unlink($filename);
             }
         }
-        static::executeStatement(
-            '
+        static::executeStatement('
   DELETE
   FROM `'. Settings::get('table_prefix') . 'uploads`
   WHERE
@@ -1091,15 +1062,13 @@ return [
 
     public static function editAsset($node) {
         $node = DataModels\Asset::validate($node);
-        $stmt = static::executeStatement(
-            '
+        $stmt = static::executeStatement('
   UPDATE `' . Settings::get('table_prefix') . 'assets`
   SET
     `model` = ?,
     `location` = ?,
     `serial` = ?
-  WHERE `id` = ?
-            ',
+  WHERE `id` = ?',
             [
                 ['value' => $node['model'], 'type' => \PDO::PARAM_INT],
                 ['value' => $node['location'], 'type' => \PDO::PARAM_INT],
@@ -1149,8 +1118,7 @@ return [
 
     public static function editModel($node) {
         $node = DataModels\Model::validate($node);
-        $stmt = static::executeStatement(
-            '
+        $stmt = static::executeStatement('
   UPDATE `' . Settings::get('table_prefix') . 'models`
   SET
     `description` = ?,
@@ -1159,8 +1127,7 @@ return [
     `series` = ?,
     `url` = ?,
     `image` = ?
-  WHERE `id` = ?
-            ',
+  WHERE `id` = ?',
             [
                 ['value' => $node['description'], 'type' => \PDO::PARAM_STR],
                 ['value' => $node['manufacturer'], 'type' => \PDO::PARAM_INT],
@@ -1178,8 +1145,7 @@ return [
 
     public static function editTransaction($node) {
         $node = DataModels\Transaction::validate($node);
-        static::executeStatement(
-            '
+        static::executeStatement('
   UPDATE `' . Settings::get('table_prefix') . 'transactions`
   SET
     `user` = ?,
@@ -1187,8 +1153,7 @@ return [
     `returning` = ?,
     `notes` = ?,
     `ts` = `ts`
-  WHERE `id` = ?
-            ',
+  WHERE `id` = ?',
             [
                 ['value' => $node['user'], 'type' => \PDO::PARAM_INT],
                 ['value' => $node['location'], 'type' => \PDO::PARAM_INT],
@@ -1202,13 +1167,11 @@ return [
     public static function editUser($node)
     {
         $node = DataModels\User::validate($node);
-        static::executeStatement(
-            '
+        static::executeStatement('
   UPDATE `' . Settings::get('table_prefix') . 'users`
   SET
     `name` = ?, `email` = ?, `hash` = ?, `role` = ?
-  WHERE `id` = ?
-            ',
+  WHERE `id` = ?',
             [
                 ['value' => $node['name'], 'type' => \PDO::PARAM_STR],
                 ['value' => $node['email'], 'type' => \PDO::PARAM_STR],
@@ -1230,15 +1193,13 @@ return [
             $values[] = ['value' => $attachment['name'], 'type' => \PDO::PARAM_STR];
         }
 
-        $stmt = static::executeStatement(
-            '
+        $stmt = static::executeStatement('
   /* LOCK TABLES ' . $table . ' WRITE; */
   DELETE FROM ' . $table . ' WHERE `' . $table_prefix . '` = ?;
   ' . (count($attachments) ? 'INSERT INTO ' . $table . ' (`' . $table_prefix . '`, `attachment`, `name`)
   VALUES
     ' . implode(",\n", array_fill(0, count($attachments), '(?, ?, ?)')) : '') . ';
-  /* UNLOCK TABLES; */
-            ',
+  /* UNLOCK TABLES; */',
             $values
         );
         $stmt->closeCursor(); // Otherwise unbuffered query error
@@ -1256,15 +1217,13 @@ return [
             $values[] = ['value' => $value, 'type' => \PDO::PARAM_STR];
         }
 
-        $stmt = static::executeStatement(
-            '
+        $stmt = static::executeStatement('
   /* LOCK TABLES ' . $table . ' WRITE; */
   DELETE FROM ' . $table . ' WHERE `' . $table_prefix . '` = ?;
   ' . (count($attributes) ? 'INSERT INTO ' . $table . ' (`' . $table_prefix . '`, `attribute`, `value`)
   VALUES
     ' . implode(",\n", array_fill(0, count($attributes), '(?, ?, ?)')) : '') . ';
-  /* UNLOCK TABLES; */
-            ',
+  /* UNLOCK TABLES; */',
             $values
         );
         $stmt->closeCursor(); // Otherwise unbuffered query error
@@ -1276,12 +1235,10 @@ return [
 
         // Do not add parents if children are included
         if (count($categories) > 1) {
-            $nodes = static::executeStatement(
-                '
-SELECT *
-FROM `' . Settings::get('table_prefix') . 'categories`
-WHERE `id` IN (' . implode(', ', array_fill(0, count($categories), '?')) . ')
-                ',
+            $nodes = static::executeStatement('
+  SELECT *
+  FROM `' . Settings::get('table_prefix') . 'categories`
+  WHERE `id` IN (' . implode(', ', array_fill(0, count($categories), '?')) . ')',
                 array_map(function($id) { return ['value' => $id, 'type' => \PDO::PARAM_INT]; }, $categories)
             )->fetchAll();
             foreach ($nodes as $node) {
@@ -1299,15 +1256,13 @@ WHERE `id` IN (' . implode(', ', array_fill(0, count($categories), '?')) . ')
             $values[] = ['value' => $category, 'type' => \PDO::PARAM_INT];
         }
 
-        $stmt = static::executeStatement(
-            '
+        $stmt = static::executeStatement('
   LOCK TABLES ' . $table . ' WRITE;
   DELETE FROM ' . $table . ' WHERE `model` = ?;
   ' . (count($categories) ? 'INSERT INTO ' . $table . ' (`model`, `category`)
   VALUES
     ' . implode(",\n", array_fill(0, count($categories), '(?, ?)')) : '') . ';
-  UNLOCK TABLES;
-            ',
+  UNLOCK TABLES;',
             $values
         );
     }

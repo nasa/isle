@@ -3,8 +3,7 @@
 if (!isset($_GET['id'])) {
     throw new Exception('Asset ID is required!');
 }
-$row = ISLE\Service::executeStatement(
-    '
+$row = ISLE\Service::executeStatement('
   SELECT
     `assets`.`id`,
     `assets`.`model`,
@@ -22,8 +21,7 @@ $row = ISLE\Service::executeStatement(
   LEFT JOIN `' . ISLE\Settings::get('table_prefix') . 'manufacturers` AS `manufacturers`
     ON `models`.`manufacturer` = `manufacturers`.`id`
   WHERE `assets`.`id` = ?
-  GROUP BY `assets`.`id`
-    ',
+  GROUP BY `assets`.`id`',
     [['value' => $_GET['id'], 'type' => PDO::PARAM_INT]]
 )->fetch();
 if (!$row) {
@@ -127,8 +125,7 @@ if ($_SESSION['user']['role'] >= ISLE\DataModels\Role::CONTRIBUTOR) {
   <dt class="col-xl-2">Status</dt>
   <dd class="col-xl-10" data-id="<?= $row['id']; ?>">
 <?php
-$last_transaction = ISLE\Service::executeStatement(
-    '
+$last_transaction = ISLE\Service::executeStatement('
   SELECT
     `transactions`.`type`,
     `transactions`.`returning`,
@@ -138,8 +135,7 @@ $last_transaction = ISLE\Service::executeStatement(
     ON `users`.`id` = `transactions`.`user`
   WHERE `asset` = ?
   ORDER BY `ts` DESC
-  LIMIT 1
-    ',
+  LIMIT 1',
         [['value' => $row['id'], 'type' => PDO::PARAM_INT]]
 )->fetch();
 if (
@@ -224,12 +220,10 @@ if ($row['asset_attachments']) {
 if ($_SESSION['user']['role'] >= ISLE\DataModels\Role::USER) {
     echo '
 <h5 class="border-bottom border-2 text-secondary">Transactions</h5>';
-    $transaction_count = ISLE\Service::executeStatement(
-        '
+    $transaction_count = ISLE\Service::executeStatement('
   SELECT COUNT(*)
   FROM `' . ISLE\Settings::get('table_prefix') . 'transactions` AS `transactions`
-  WHERE `asset` = ?
-        ',
+  WHERE `asset` = ?',
             [['value' => $row['id'], 'type' => PDO::PARAM_INT]]
     )->fetchColumn();
     if ($transaction_count) {
@@ -257,8 +251,7 @@ if ($_SESSION['user']['role'] >= ISLE\DataModels\Role::USER) {
       </tr>
     </thead>
     <tbody>';
-        $stmt = ISLE\Service::executeStatement(
-            '
+        $stmt = ISLE\Service::executeStatement('
   SELECT
     `transactions`.`ts`,
     `transaction_types`.`name` AS `type`,
@@ -272,8 +265,7 @@ if ($_SESSION['user']['role'] >= ISLE\DataModels\Role::USER) {
     ON `transactions`.`user` = `users`.`id`
   WHERE `asset` = ?
   ' . ISLE\ViewUtility::sortClause($sort_fields) . '
-  ' . ISLE\ViewUtility::limitClause($transaction_count) . '
-            ',
+  ' . ISLE\ViewUtility::limitClause($transaction_count),
             [['value' => $row['id'], 'type' => PDO::PARAM_INT]]
         );
         while ($transaction = $stmt->fetch()) {

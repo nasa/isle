@@ -5,8 +5,7 @@ if ($_SESSION['user']['role'] < ISLE\DataModels\Role::USER) {
 }
 
 if (!isset($_SESSION['post']) && isset($_GET['id'])) {
-    $row = ISLE\Service::executeStatement(
-        '
+    $row = ISLE\Service::executeStatement('
   SELECT
     `transactions`.*,
     CONCAT(
@@ -28,8 +27,7 @@ if (!isset($_SESSION['post']) && isset($_GET['id'])) {
     ON `models`.`manufacturer` = `manufacturers`.`id`
   LEFT JOIN `' . ISLE\Settings::get('table_prefix') . 'users` AS `users`
     ON `transactions`.`user` = `users`.`id`
-  WHERE `transactions`.`id` = ?
-        ',
+  WHERE `transactions`.`id` = ?',
         [['value' => $_GET['id'], 'type' => PDO::PARAM_INT]]
     )->fetch();
     if (!$row) {
@@ -153,12 +151,10 @@ if (!$row['id'] && $row['type'] == ISLE\DataModels\TransactionType::CHECK_IN) {
     if ($count > 1) {
         echo 'thier home locations';
     } else {
-        $home_location = ISLE\Service::executeStatement(
-            '
+        $home_location = ISLE\Service::executeStatement('
   SELECT `location`
   FROM `' . ISLE\Settings::get('table_prefix') . 'assets`
-  WHERE `id` = ?
-            ',
+  WHERE `id` = ?',
             [['value' => $row['asset'] ?: $_SESSION['returns'][0], 'type' => PDO::PARAM_INT]]
         )->fetchColumn();
         echo '<span class="fw-bold">';

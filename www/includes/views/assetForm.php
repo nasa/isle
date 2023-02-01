@@ -1,7 +1,6 @@
 <?php
 if (isset($_GET['id'])) {
-    $row = ISLE\Service::executeStatement(
-        '
+    $row = ISLE\Service::executeStatement('
   SELECT
     `assets`.*,
     CONCAT_WS(" ",
@@ -15,13 +14,11 @@ if (isset($_GET['id'])) {
     ON `assets`.`model` = `models`.`id`
   LEFT JOIN `' . ISLE\Settings::get('table_prefix') . 'manufacturers` AS `manufacturers`
     ON `models`.`manufacturer` = `manufacturers`.`id`
-  WHERE `assets`.`id` = ?
-        ',
+  WHERE `assets`.`id` = ?',
         [['value' => $_GET['id'], 'type' => PDO::PARAM_INT]]
     )->fetch();
     $row['location_name'] = ISLE\ViewUtility::treeStrings('locations', [$row['location']])[0];
-    $attributes = ISLE\Service::executeStatement(
-        '
+    $attributes = ISLE\Service::executeStatement('
   SELECT
     `attributes`.`id`,
     `attributes`.`name`,
@@ -29,8 +26,7 @@ if (isset($_GET['id'])) {
   FROM `' . ISLE\Settings::get('table_prefix') . 'asset_attributes` AS `asset_attributes`
   LEFT JOIN `' . ISLE\Settings::get('table_prefix') . 'attributes` AS `attributes`
     ON `asset_attributes`.`attribute` = `attributes`.`id`
-  WHERE `asset` = ?
-        ',
+  WHERE `asset` = ?',
         [['value' => $row['id'], 'type' => \PDO::PARAM_INT]]
     );
     $row['attributes'] = [];
@@ -41,15 +37,13 @@ if (isset($_GET['id'])) {
         $row['attribute_names'][] = $attribute['name'];
         $row['attribute_values'][] = $attribute['value'];
     }
-    $attachments = ISLE\Service::executeStatement(
-        '
+    $attachments = ISLE\Service::executeStatement('
   SELECT
     `uploads`.`hash`,
     `attachments`.`name`
   FROM `' . ISLE\Settings::get('table_prefix') . 'asset_attachments` AS `attachments`
   JOIN `' . ISLE\Settings::get('table_prefix') . 'uploads` AS `uploads` ON `attachments`.`attachment` = `uploads`.`hash`
-  WHERE `asset` = ?
-        ',
+  WHERE `asset` = ?',
         [['value' => $row['id'], 'type' => \PDO::PARAM_INT]]
     );
     $row['attachments'] = [];
@@ -110,8 +104,7 @@ $stmt = ISLE\Service::executeStatement('
   JOIN
     `' . ISLE\Settings::get('table_prefix') . 'attributes` AS `attributes`
     ON `model_attributes`.`attribute` = `attributes`.`id`
-  WHERE `model_attributes`.`model` = ?
-    ',
+  WHERE `model_attributes`.`model` = ?',
     [['value' => $row['model'], 'type' => \PDO::PARAM_INT]]
 );
 while ($attribute = $stmt->fetch()) {

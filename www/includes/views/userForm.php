@@ -1,9 +1,7 @@
 <?php
 if (isset($_GET['id'])) {
     $row = ISLE\Service::executeStatement(
-        '
-  SELECT * FROM `' . ISLE\Settings::get('table_prefix') . 'users` WHERE `id` = ?
-        ',
+        'SELECT * FROM `' . ISLE\Settings::get('table_prefix') . 'users` WHERE `id` = ?',
         [['value' => $_GET['id'], 'type' => PDO::PARAM_INT]]
     )->fetch();
 } else {

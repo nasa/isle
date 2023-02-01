@@ -1,22 +1,19 @@
 <?php
 if (isset($_GET['id'])) {
-    $row = ISLE\Service::executeStatement(
-        '
+    $row = ISLE\Service::executeStatement('
   SELECT
     `models`.*,
     `manufacturers`.`name` AS `manufacturer_name`
   FROM
     `' . ISLE\Settings::get('table_prefix') . 'models` AS `models`
   LEFT JOIN `' . ISLE\Settings::get('table_prefix') . 'manufacturers` AS `manufacturers` ON `models`.`manufacturer` = `manufacturers`.`id`
-  WHERE `models`.`id` = ?
-        ',
+  WHERE `models`.`id` = ?',
         [['value' => $_GET['id'], 'type' => PDO::PARAM_INT]]
     )->fetch();
     if (!$row) {
         throw new Exception('Model ID ' . htmlspecialchars($_GET['id']) . ' does not exist!');
     }
-    $attributes = ISLE\Service::executeStatement(
-        '
+    $attributes = ISLE\Service::executeStatement('
   SELECT
     `model_attributes`.`attribute` AS `id`,
     `model_attributes`.`value`,
@@ -24,8 +21,7 @@ if (isset($_GET['id'])) {
   FROM `' . ISLE\Settings::get('table_prefix') . 'model_attributes` AS `model_attributes`
   JOIN `' . ISLE\Settings::get('table_prefix') . 'attributes` AS `attributes`
     ON `model_attributes`.`attribute` = `attributes`.`id`
-  WHERE `model` = ?
-        ',
+  WHERE `model` = ?',
         [['value' => $row['id'], 'type' => \PDO::PARAM_INT]]
     );
     $row['attributes'] = [];
@@ -36,15 +32,13 @@ if (isset($_GET['id'])) {
         $row['attribute_names'][] = $attribute['name'];
         $row['attribute_values'][] = $attribute['value'];
     }
-    $attachments = ISLE\Service::executeStatement(
-        '
+    $attachments = ISLE\Service::executeStatement('
   SELECT
     `uploads`.`hash`,
     `attachments`.`name`
   FROM `' . ISLE\Settings::get('table_prefix') . 'model_attachments` AS `attachments`
   JOIN `' . ISLE\Settings::get('table_prefix') . 'uploads` AS `uploads` ON `attachments`.`attachment` = `uploads`.`hash`
-  WHERE `model` = ?
-        ',
+  WHERE `model` = ?',
         [['value' => $row['id'], 'type' => \PDO::PARAM_INT]]
     );
     $row['attachments'] = [];
@@ -107,12 +101,10 @@ ob_start();
 $stmt = false;
 if (isset($row['categories'])) {
     if (is_array($row['categories']) && count($row['categories'])) {
-        $stmt = ISLE\Service::executeStatement(
-            '
+        $stmt = ISLE\Service::executeStatement('
   SELECT `id`, `name`
   FROM `' . ISLE\Settings::get('table_prefix') . 'categories`
-  WHERE `id` IN (' . implode(',', array_fill(0, count($row['categories']), '?')) . ')
-            ',
+  WHERE `id` IN (' . implode(',', array_fill(0, count($row['categories']), '?')) . ')',
             array_map(function($category) { return [
                 'value' => $category,
                 'type' => PDO::PARAM_INT
@@ -120,14 +112,12 @@ if (isset($row['categories'])) {
         );
     }
 } else if (isset($_GET['id'])) {
-    $stmt = ISLE\Service::executeStatement(
-        '
+    $stmt = ISLE\Service::executeStatement('
   SELECT `id`, `name`
   FROM `' . ISLE\Settings::get('table_prefix') . 'categories`
   WHERE `id` IN (
     SELECT `category` FROM `' . ISLE\Settings::get('table_prefix') . 'model_categories` WHERE `model` = ?
-  )
-        ',
+  )',
         [['value' => $_GET['id'], 'type' => PDO::PARAM_INT]]
     );
 }

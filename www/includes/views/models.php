@@ -36,16 +36,10 @@ if (isset($query_params['categories'])) {
 )';
     $filter['params'][] = ['value' => $query_params['categories'], 'type' => \PDO::PARAM_INT];
 }
-$count = ISLE\Service::executeStatement(
-    '
+$count = ISLE\Service::executeStatement('
   SELECT COUNT(*)
-  FROM `' . ISLE\Settings::get('table_prefix') . 'models` AS `models`
-  LEFT JOIN `' . ISLE\Settings::get('table_prefix') . 'manufacturers` AS `manufacturers`
-    ON `models`.`manufacturer` = `manufacturers`.`id`
-  LEFT JOIN `' . ISLE\Settings::get('table_prefix') . 'assets` AS `assets`
-    ON `models`.`id` = `assets`.`model`
-  ' . $filter['clause'] . '
-    ',
+  FROM `' . ISLE\Settings::get('table_prefix') . 'models`
+  ' . $filter['clause'],
     $filter['params']
 )->fetchColumn();
 ISLE\ViewUtility::resultsHeader($count);
@@ -76,23 +70,23 @@ if ($count) {
           </tr>
         </thead>
         <tbody>';
-    $stmt = ISLE\Service::executeStatement(
-        '
+    $stmt = ISLE\Service::executeStatement('
   SELECT
     `models`.*,
     `manufacturers`.`name` AS `manufacturer_name`,
     COUNT(`assets`.`id`) AS `assets`
-  FROM `' . ISLE\Settings::get('table_prefix') . 'models` AS `models`
-  LEFT JOIN `' . ISLE\Settings::get('table_prefix') . 'manufacturers` AS `manufacturers`
-    ON `models`.`manufacturer` = `manufacturers`.`id`
-  LEFT JOIN `' . ISLE\Settings::get('table_prefix') . 'assets` AS `assets`
-    ON `models`.`id` = `assets`.`model`
+  FROM
+    `' . ISLE\Settings::get('table_prefix') . 'models` AS `models`
+    LEFT JOIN `' . ISLE\Settings::get('table_prefix') . 'manufacturers` AS `manufacturers`
+      ON `models`.`manufacturer` = `manufacturers`.`id`
+    LEFT JOIN `' . ISLE\Settings::get('table_prefix') . 'assets` AS `assets`
+      ON `models`.`id` = `assets`.`model`
   ' . $filter['clause'] . '
   GROUP BY `models`.`id`
   ' . ISLE\ViewUtility::sortClause($sort_fields) . '
-  ' . ISLE\ViewUtility::limitClause($count) . '
-        ',
-        $filter['params']);
+  ' . ISLE\ViewUtility::limitClause($count) . '',
+        $filter['params']
+    );
     while ($row = $stmt->fetch()) {
         echo '
           <tr data-id="' . $row['id'] . '">

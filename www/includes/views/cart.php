@@ -24,8 +24,7 @@ $params = [];
 foreach ($_SESSION[$cart] as $asset_id) {
     $params[] = ['value' => $asset_id, 'type' => \PDO::PARAM_INT];
 }
-$stmt = ISLE\Service::executeStatement(
-    '
+$stmt = ISLE\Service::executeStatement('
   SELECT
     `assets`.*,
     `models`.`description`,
@@ -35,8 +34,7 @@ $stmt = ISLE\Service::executeStatement(
     ON `assets`.`model` = `models`.`id`
   JOIN `' . ISLE\Settings::get('table_prefix') . 'uploads` AS `uploads`
     ON `models`.`image` = `uploads`.`hash`
-  WHERE `assets`.`id` IN (' . implode(',', array_fill(0, count($_SESSION[$cart]), '?')) . ')
-    ',
+  WHERE `assets`.`id` IN (' . implode(',', array_fill(0, count($_SESSION[$cart]), '?')) . ')',
     $params
 );
 if ($stmt) {

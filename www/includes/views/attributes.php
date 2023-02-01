@@ -17,12 +17,10 @@ if (isset($query_params['q'])) {
     $filter['params'][] = ['value' => $query_params['q'] . '%', 'type' => \PDO::PARAM_STR];
     $filter['params'][] = ['value' => '% ' . $query_params['q'] . '%', 'type' => \PDO::PARAM_STR];
 }
-$count = ISLE\Service::executeStatement(
-    '
+$count = ISLE\Service::executeStatement('
   SELECT COUNT(*)
   FROM `' . ISLE\Settings::get('table_prefix') . 'attributes`
-  ' . $filter['clause'] . '
-    ',
+  ' . $filter['clause'],
     $filter['params']
 )->fetchColumn();
 ISLE\ViewUtility::resultsHeader($count);
@@ -42,14 +40,12 @@ if ($count) {
           </tr>
         </thead>
         <tbody>';
-    $nodes = ISLE\Service::executeStatement(
-        '
+    $nodes = ISLE\Service::executeStatement('
   SELECT *
   FROM `' . ISLE\Settings::get('table_prefix') . 'attributes`
   ' . $filter['clause'] . '
   ' . ISLE\ViewUtility::sortClause($sort_fields) . '
-  ' . ISLE\ViewUtility::limitClause($count) . '
-        ',
+  ' . ISLE\ViewUtility::limitClause($count),
         $filter['params']
     );
     while ($row = $nodes->fetch()) {

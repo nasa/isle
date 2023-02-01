@@ -1,12 +1,10 @@
 <?php
 
 if (isset($_GET['id'])) {
-    $row = ISLE\Service::executeStatement(
-        '
+    $row = ISLE\Service::executeStatement('
   SELECT *
   FROM `' . ISLE\Settings::get('table_prefix') . 'manufacturers`
-  WHERE `id` = ?
-        ',
+  WHERE `id` = ?',
         [['value' => $_GET['id'], 'type' => PDO::PARAM_INT]]
     )->fetch();
 } else {

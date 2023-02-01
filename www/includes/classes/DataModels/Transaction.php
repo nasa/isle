@@ -7,14 +7,12 @@ class Transaction extends Node
     static public function validate($node)
     {
         if (!($node['id'] ?? 0)) {
-            $last_type = \ISLE\Service::executeStatement(
-                '
+            $last_type = \ISLE\Service::executeStatement('
   SELECT `type`
   FROM `' . \ISLE\Settings::get('table_prefix') . 'transactions`
   WHERE `asset` = ?
   ORDER BY `ts` DESC
-  LIMIT 1
-                ',
+  LIMIT 1',
                 [['value' => $node['asset'], 'type' => \PDO::PARAM_INT]]
             )->fetchColumn();
             switch ($last_type) {
@@ -32,12 +30,10 @@ class Transaction extends Node
             }
         }
         if ($node['type'] != TransactionType::CHECK_OUT) {
-            $node['location'] = \ISLE\Service::executeStatement(
-                '
+            $node['location'] = \ISLE\Service::executeStatement('
   SELECT `location`
   FROM `' . \ISLE\Settings::get('table_prefix') . 'assets`
-  WHERE `id` = ?
-                ',
+  WHERE `id` = ?',
                 [['value' => $node['asset'], 'type' => \PDO::PARAM_INT]]
             )->fetchColumn();
         }

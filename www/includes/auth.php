@@ -30,12 +30,10 @@ if (!isset($_SESSION['user']['id'])) {
             ISLE\DataModels\User::DEFAULT,
             ISLE\Settings::get('hooks')['authentication']()
         );
-        ISLE\Service::executeStatement(
-            '
+        ISLE\Service::executeStatement('
   UPDATE `' . ISLE\Settings::get('table_prefix') . 'users`
   SET `name` = ?, `email` = ?
-  WHERE `id` = ?
-            ',
+  WHERE `id` = ?',
             [
                 ['value' => $_SESSION['user']['name'], 'type' => PDO::PARAM_STR],
                 ['value' => $_SESSION['user']['email'], 'type' => PDO::PARAM_STR],

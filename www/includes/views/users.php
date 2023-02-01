@@ -58,12 +58,10 @@ if (isset($query_params['q'])) {
     $filter['params'][] = ['value' => $query_params['q'] . '%', 'type' => PDO::PARAM_STR];
     $filter['params'][] = ['value' => '% ' . $query_params['q'] . '%', 'type' => PDO::PARAM_STR];
 }
-$count = ISLE\Service::executeStatement(
-    '
+$count = ISLE\Service::executeStatement('
   SELECT COUNT(*)
   FROM `' . ISLE\Settings::get('table_prefix') . 'users` AS `users`
-  ' . $filter['clause'] . '
-    ',
+  ' . $filter['clause'],
     $filter['params']
 )->fetchColumn();
 ISLE\ViewUtility::resultsHeader($count);
@@ -97,19 +95,19 @@ if ($count) {
     `users`.`email`,
     `roles`.`name` AS `role`,
     SUM(CASE WHEN `last_transactions`.`asset` IS NOT NULL AND `transactions`.`type` = ' . ISLE\DataModels\TransactionType::CHECK_OUT . ' THEN 1 ELSE 0 END) AS `assets`
-  FROM `users` AS `users`
-  LEFT JOIN `roles` AS `roles`
-    ON `users`.`role` = `roles`.`id`
-  LEFT JOIN `transactions` AS `transactions`
-    ON `users`.`id` = `transactions`.`user`
-  LEFT JOIN (SELECT `asset`, MAX(`ts`) AS `ts` FROM `transactions` GROUP BY `asset`) AS `last_transactions`
-    ON `transactions`.`asset` = `last_transactions`.`asset`
-    AND `transactions`.`ts` = `last_transactions`.`ts`
+  FROM
+    `users` AS `users`
+    LEFT JOIN `roles` AS `roles`
+      ON `users`.`role` = `roles`.`id`
+    LEFT JOIN `transactions` AS `transactions`
+      ON `users`.`id` = `transactions`.`user`
+    LEFT JOIN (SELECT `asset`, MAX(`ts`) AS `ts` FROM `transactions` GROUP BY `asset`) AS `last_transactions`
+      ON `transactions`.`asset` = `last_transactions`.`asset`
+        AND `transactions`.`ts` = `last_transactions`.`ts`
   ' . $filter['clause'] . '
   GROUP BY `users`.`id`
   ' . ISLE\ViewUtility::sortClause($sort_fields) . '
-  ' . ISLE\ViewUtility::limitClause($count) . '
-        ',
+  ' . ISLE\ViewUtility::limitClause($count),
         $filter['params']
     );
     while ($row = $stmt->fetch()) {

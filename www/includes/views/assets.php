@@ -116,8 +116,7 @@ if (isset($query_params['q'])) {
       FROM `' . ISLE\Settings::get('table_prefix') . 'model_attributes`
       WHERE `value` LIKE ?
     )
-  )
-    ';
+  )';
     $filter['params'][] = ['value' =>  $query_params['q'] . '%', 'type' => \PDO::PARAM_STR];
     $filter['params'][] = ['value' => '% ' . $query_params['q'] . '%', 'type' => \PDO::PARAM_STR];
     $filter['params'][] = ['value' =>  $query_params['q'] . '%', 'type' => \PDO::PARAM_STR];
@@ -166,8 +165,7 @@ if (isset($query_params['series']) && is_array($query_params['series'])) {
 }
 if (isset($query_params['attributes']) && is_array($query_params['attributes'])) {
     $filter['clause'] .= '
-  AND (
-    ';
+  AND (';
     foreach ($query_params['attributes'] as $attribute => $values) {
         if (!is_array($values)) {
             $attributes_filter[] = '
@@ -181,8 +179,7 @@ if (isset($query_params['attributes']) && is_array($query_params['attributes']))
         FROM `' . ISLE\Settings::get('table_prefix') . 'asset_attributes`
         WHERE `attribute` = ?
       )
-    )
-            ';
+    )';
             $filter['params'][] = ['value' => $attribute, 'type' => \PDO::PARAM_INT];
             $filter['params'][] = ['value' => $attribute, 'type' => \PDO::PARAM_INT];
             continue;
@@ -200,8 +197,7 @@ if (isset($query_params['attributes']) && is_array($query_params['attributes']))
         FROM `' . ISLE\Settings::get('table_prefix') . 'asset_attributes`
         WHERE `attribute` = ?
       )
-    )
-            ';
+    )';
             $filter['params'][] = ['value' => $attribute, 'type' => \PDO::PARAM_INT];
             $filter['params'][] = ['value' => $attribute, 'type' => \PDO::PARAM_INT];
             if (count($values) == 0) {
@@ -219,8 +215,7 @@ if (isset($query_params['attributes']) && is_array($query_params['attributes']))
         FROM `' . ISLE\Settings::get('table_prefix') . 'asset_attributes`
         WHERE `attribute` = ? AND `value` IN (' . implode(',', array_fill(0, count($values), '?')) . ')
       )
-    )
-        ';
+    )';
         $filter['params'][] = ['value' => $attribute, 'type' => \PDO::PARAM_INT];
         foreach ($values as $value) {
             $filter['params'][] = ['value' => $value, 'type' => \PDO::PARAM_STR];
@@ -232,8 +227,7 @@ if (isset($query_params['attributes']) && is_array($query_params['attributes']))
     }
     $filter['clause'] .= '
     ' . implode(' OR ', $attributes_filter) . '
-  )
-    ';
+  )';
 }
 $sort_fields = [
     'manufacturer' => ['direction' => 'ASC', 'type' => 'alpha'],
@@ -242,25 +236,29 @@ $sort_fields = [
     'description' => ['direction' => 'ASC', 'type' => 'alpha'],
     'serial' => ['direction' => 'ASC', 'type' => 'alpha']
 ];
+$from_clause = '
+  FROM
+    `' . ISLE\Settings::get('table_prefix') . 'assets` AS `assets`
+    LEFT JOIN `' . ISLE\Settings::get('table_prefix') . 'models` AS `models`
+      ON `assets`.`model` = `models`.`id`
+    LEFT JOIN `' . ISLE\Settings::get('table_prefix') . 'manufacturers` AS `manufacturers`
+      ON `models`.`manufacturer` = `manufacturers`.`id`
+    LEFT JOIN `' . ISLE\Settings::get('table_prefix') . 'locations` AS `locations`
+      ON `assets`.`location` = `locations`.`id`
+    LEFT JOIN (
+      SELECT `asset`, MAX(`ts`) AS `ts`
+      FROM `' . ISLE\Settings::get('table_prefix') . 'transactions`
+      GROUP BY `asset`
+    ) AS `last_transactions`
+      ON `assets`.`id` = `last_transactions`.`asset`
+    LEFT JOIN `' . ISLE\Settings::get('table_prefix') . 'transactions` AS `transactions`
+      ON
+        `transactions`.`asset` = `last_transactions`.`asset`
+        AND `transactions`.`ts` = `last_transactions`.`ts`
+    LEFT JOIN `' . ISLE\Settings::get('table_prefix') . 'users` AS `users`
+      ON `transactions`.`user` = `users`.`id`';
 $count = ISLE\Service::executeStatement(
-    '
-  SELECT COUNT(*)
-  FROM `' . ISLE\Settings::get('table_prefix') . 'assets` AS `assets`
-  LEFT JOIN `' . ISLE\Settings::get('table_prefix') . 'models` AS `models`
-    ON `assets`.`model` = `models`.`id`
-  LEFT JOIN `' . ISLE\Settings::get('table_prefix') . 'manufacturers` AS `manufacturers`
-    ON `models`.`manufacturer` = `manufacturers`.`id`
-  LEFT JOIN `' . ISLE\Settings::get('table_prefix') . 'locations` AS `locations`
-    ON `assets`.`location` = `locations`.`id`
-  LEFT JOIN (SELECT `asset`, MAX(`ts`) AS `ts` FROM `' . ISLE\Settings::get('table_prefix') . 'transactions` GROUP BY `asset`) AS `last_transactions`
-    ON `assets`.`id` = `last_transactions`.`asset`
-  LEFT JOIN `' . ISLE\Settings::get('table_prefix') . 'transactions` AS `transactions`
-    ON `transactions`.`asset` = `last_transactions`.`asset`
-    AND `transactions`.`ts` = `last_transactions`.`ts`
-  LEFT JOIN `' . ISLE\Settings::get('table_prefix') . 'users` AS `users`
-    ON `transactions`.`user` = `users`.`id`
-  ' . $filter['clause'] . '
-    ',
+    'SELECT COUNT(*) ' . $from_clause . ' ' . $filter['clause'],
     $filter['params']
 )->fetchColumn();
 ISLE\ViewUtility::pager($count);
@@ -275,10 +273,11 @@ ISLE\ViewUtility::hiddenQuery([], ['q', 'user', 'page', 'overdue', 'manufacturer
 if ($_SESSION['user']['role'] == ISLE\DataModels\Role::ADMINISTRATOR) {
     if (isset($query_params['user'])) {
         $query_params['user_name'] = ISLE\Service::executeStatement('
-SELECT `name`
-FROM `'. ISLE\Settings::get('table_prefix') . 'users`
-WHERE `id` = ?
-            ', [['value' => $query_params['user'], 'type' => \PDO::PARAM_INT]])->fetchColumn();
+  SELECT `name`
+  FROM `'. ISLE\Settings::get('table_prefix') . 'users`
+  WHERE `id` = ?',
+            [['value' => $query_params['user'], 'type' => \PDO::PARAM_INT]]
+        )->fetchColumn();
     }
 ?>
         <div class="input-group ms-3">
@@ -311,8 +310,7 @@ WHERE `id` = ?
         </div>
       </div>
 <?php
-$checked_out = ISLE\Service::executeStatement(
-    '
+$checked_out = ISLE\Service::executeStatement('
   SELECT COUNT(*)
   FROM `' . ISLE\Settings::get('table_prefix') . 'transactions` AS `transactions`
   LEFT JOIN (SELECT `asset`, MAX(`ts`) AS `ts` FROM `' . ISLE\Settings::get('table_prefix') . 'transactions` GROUP BY `asset`) AS `last_transactions`
@@ -320,8 +318,7 @@ $checked_out = ISLE\Service::executeStatement(
     AND `transactions`.`ts` = `last_transactions`.`ts`
 WHERE
   `transactions`.`user` = ?
-  AND `transactions`.`type` = ?
-    ',
+  AND `transactions`.`type` = ?',
     [
         ['value' => $_SESSION['user']['id'], 'type' => PDO::PARAM_INT],
         ['value' => ISLE\DataModels\TransactionType::CHECK_OUT, 'type' => PDO::PARAM_INT]
@@ -425,8 +422,7 @@ if ($count) {
           </tr>
         </thead>
         <tbody>';
-    $stmt = ISLE\Service::executeStatement(
-        '
+    $stmt = ISLE\Service::executeStatement('
   SELECT
     `assets`.`id`,
     `assets`.`serial`,
@@ -442,29 +438,10 @@ if ($count) {
     `users`.`id` AS `user_id`,
     `users`.`name` AS `user_name`,
     `users`.`email` AS `user_email`
-  FROM `' . ISLE\Settings::get('table_prefix') . 'assets` AS `assets`
-  LEFT JOIN `' . ISLE\Settings::get('table_prefix') . 'models` AS `models`
-    ON `assets`.`model` = `models`.`id`
-  LEFT JOIN `' . ISLE\Settings::get('table_prefix') . 'manufacturers` AS `manufacturers`
-    ON `models`.`manufacturer` = `manufacturers`.`id`
-  LEFT JOIN `' . ISLE\Settings::get('table_prefix') . 'locations` AS `locations`
-    ON `assets`.`location` = `locations`.`id`
-  LEFT JOIN (
-    SELECT `asset`, MAX(`ts`) AS `ts`
-    FROM `' . ISLE\Settings::get('table_prefix') . 'transactions`
-    GROUP BY `asset`
-  ) AS `last_transactions`
-    ON `assets`.`id` = `last_transactions`.`asset`
-  LEFT JOIN `' . ISLE\Settings::get('table_prefix') . 'transactions` AS `transactions`
-    ON
-      `transactions`.`asset` = `last_transactions`.`asset`
-      AND `transactions`.`ts` = `last_transactions`.`ts`
-  LEFT JOIN `' . ISLE\Settings::get('table_prefix') . 'users` AS `users`
-    ON `transactions`.`user` = `users`.`id`
+  ' . $from_clause . '
   ' . $filter['clause'] . '
   ' . ISLE\ViewUtility::sortClause($sort_fields) . '
-  ' . ISLE\ViewUtility::limitClause($count) . '
-        ',
+  ' . ISLE\ViewUtility::limitClause($count),
         $filter['params']
     );
     $today = new DateTime('today');

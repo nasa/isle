@@ -11,12 +11,10 @@ if ($_SESSION['user']['role'] >= ISLE\DataModels\Role::CONTRIBUTOR) {
 }
 $filter['clause'] = ' WHERE 1';
 $filter['params'] = [];
-$count = ISLE\Service::executeStatement(
-    '
-  SELECT COUNT(*)
+$count = ISLE\Service::executeStatement('
+  SELECT COUNT(*) 
   FROM `' . ISLE\Settings::get('table_prefix') . 'manufacturers`
-  ' . $filter['clause'] . '
-    ',
+  ' . $filter['clause'],
     $filter['params']
 )->fetchColumn();
 ISLE\ViewUtility::resultsHeader($count);
@@ -39,21 +37,19 @@ if ($count) {
           </tr>
         </thead>
         <tbody>';
-    $manufacturers = ISLE\Service::executeStatement(
-        '
+    $manufacturers = ISLE\Service::executeStatement('
   SELECT
     `manufacturers`.*,
     SUM(CASE WHEN `assets`.`id` IS NOT NULL THEN 1 ELSE 0 END) AS `assets`
   FROM `' . ISLE\Settings::get('table_prefix') . 'manufacturers` AS `manufacturers`
-  LEFT JOIN `' . ISLE\Settings::get('table_prefix') . 'models` AS `models`
-    ON `manufacturers`.`id` = `models`.`manufacturer`
-  LEFT JOIN `' . ISLE\Settings::get('table_prefix') . 'assets` AS `assets`
-    ON `models`.`id` = `assets`.`model`
+    LEFT JOIN `' . ISLE\Settings::get('table_prefix') . 'models` AS `models`
+      ON `manufacturers`.`id` = `models`.`manufacturer`
+    LEFT JOIN `' . ISLE\Settings::get('table_prefix') . 'assets` AS `assets`
+      ON `models`.`id` = `assets`.`model`
   ' . $filter['clause'] . '
   GROUP BY (`manufacturers`.`id`)
   ' . ISLE\ViewUtility::sortClause($sort_fields) . '
-  ' . ISLE\ViewUtility::limitClause($count) . '
-        ',
+  ' . ISLE\ViewUtility::limitClause($count),
         $filter['params']
     );
     while ($row = $manufacturers->fetch()) {

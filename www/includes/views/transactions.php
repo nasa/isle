@@ -68,8 +68,7 @@ if ($query_params['q'] ?? false) {
     OR `assets`.`serial` LIKE ?
     OR `transactions`.`notes` LIKE ?
     OR `transactions`.`notes` LIKE ?
-  )
-    ';
+  )';
     $filter['params'][] = ['value' => $query_params['q'] . '%', 'type' => PDO::PARAM_STR];
     $filter['params'][] = ['value' => $query_params['q'] . '%', 'type' => PDO::PARAM_STR];
     $filter['params'][] = ['value' => $query_params['q'] . '%', 'type' => PDO::PARAM_STR];
@@ -90,24 +89,23 @@ if ($query_params['q'] ?? false) {
     $filter['params'][] = ['value' => '% ' . $query_params['q'] . '%', 'type' => PDO::PARAM_STR];
 }
 $from_clause = '
-  FROM `' . ISLE\Settings::get('table_prefix') . 'transactions` AS `transactions`
-  LEFT JOIN `' . ISLE\Settings::get('table_prefix') . 'transaction_types` AS `transaction_types`
-    ON `transactions`.`type` = `transaction_types`.`id`
-  LEFT JOIN `' . ISLE\Settings::get('table_prefix') . 'users` AS `users`
-    ON `transactions`.`user` = `users`.`id`
-  LEFT JOIN `' . ISLE\Settings::get('table_prefix') . 'assets` AS `assets`
-    ON `transactions`.`asset` = `assets`.`id`
-  LEFT JOIN `' . ISLE\Settings::get('table_prefix') . 'models` AS `models`
-    ON `assets`.`model` = `models`.`id`
-  LEFT JOIN `' . ISLE\Settings::get('table_prefix') . 'manufacturers` AS `manufacturers`
-    ON `manufacturers`.`id` = `models`.`manufacturer`
+  FROM
+    `' . ISLE\Settings::get('table_prefix') . 'transactions` AS `transactions`
+    LEFT JOIN `' . ISLE\Settings::get('table_prefix') . 'transaction_types` AS `transaction_types`
+      ON `transactions`.`type` = `transaction_types`.`id`
+    LEFT JOIN `' . ISLE\Settings::get('table_prefix') . 'users` AS `users`
+      ON `transactions`.`user` = `users`.`id`
+    LEFT JOIN `' . ISLE\Settings::get('table_prefix') . 'assets` AS `assets`
+      ON `transactions`.`asset` = `assets`.`id`
+    LEFT JOIN `' . ISLE\Settings::get('table_prefix') . 'models` AS `models`
+      ON `assets`.`model` = `models`.`id`
+    LEFT JOIN `' . ISLE\Settings::get('table_prefix') . 'manufacturers` AS `manufacturers`
+      ON `manufacturers`.`id` = `models`.`manufacturer`
 ';
-$count = ISLE\Service::executeStatement(
-    '
+$count = ISLE\Service::executeStatement('
   SELECT COUNT(*)
   ' . $from_clause . '
-  ' . $filter['clause'] . '
-    ',
+  ' . $filter['clause'],
     $filter['params']
 )->fetchColumn();
 ISLE\ViewUtility::pager($count);
@@ -163,8 +161,7 @@ if ($count) {
           </tr>
         </thead>
         <tbody>';
-    $stmt = ISLE\Service::executeStatement(
-        '
+    $stmt = ISLE\Service::executeStatement('
   SELECT
     `transactions`.`id`,
     `transactions`.`ts`,
@@ -180,8 +177,7 @@ if ($count) {
   ' . $from_clause . '
   ' . $filter['clause'] . '
   ' . ISLE\ViewUtility::sortClause($sort_fields) . '
-  ' . ISLE\ViewUtility::limitClause($count) . '
-        ',
+  ' . ISLE\ViewUtility::limitClause($count),
         $filter['params']
     );
     $today = new DateTime('today');
