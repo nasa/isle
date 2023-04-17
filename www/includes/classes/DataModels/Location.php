@@ -1,5 +1,5 @@
 <?php
 
-namespace ISLE\DataModels;
+namespace NASA\ISLE\DataModels;
 
 class Location extends TreeNode {}

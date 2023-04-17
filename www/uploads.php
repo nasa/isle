@@ -1,16 +1,18 @@
 <?php
 
+namepsace NASA\ISLE;
+
 require_once 'includes/config.php';
 
 if (!isset($_GET['hash'])) {
-    throw new Exception('Attachment hash required');
+    throw new \Exception('Attachment hash required');
 }
 if (!isset($_GET['name'])) {
-    throw new Exception('Attachment name is required');
+    throw new \Exception('Attachment name is required');
 }
-$file = realpath(ISLE\Settings::get('uploads_path') . '/' . substr($_GET['hash'], 0, 2) . '/' . $_GET['hash']);
+$file = realpath(Settings::get('uploads_path') . '/' . substr($_GET['hash'], 0, 2) . '/' . $_GET['hash']);
 if (!file_exists($file)) {
-    throw new Exception('Attachment not found');
+    throw new \Exception('Attachment not found');
 }
 header('Content-Type: ' . mime_content_type($file));
 header('Content-Disposition: attachment; filename="' . $_GET['name'] . '"');

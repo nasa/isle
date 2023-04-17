@@ -1,115 +1,112 @@
 <?php
-if ($_SESSION['user']['role'] < ISLE\DataModels\Role::ADMINISTRATOR) {
-    throw new Exception('You are not authorized to view users');
-}
-$query_params = ISLE\ViewUtility::queryParams();
+
+namespace NASA\ISLE;
+
 ?>
 <div class="d-flex">
   <aside class="sidebar pe-3">
-    <a href="#" class="btn btn-primary" data-form="userForm">
+    <a href="#" class="btn btn-primary" data-form="user">
       <i class="bi-plus-lg me-1"></i>
       Add User
     </a>
-    <ul class="btn-toggle-nav list-unstyled my-2">
-      <li>
-        <button class="btn btn-toggle align-items-center rounded" data-bs-toggle="collapse" data-bs-target="#roles" aria-expanded="false"></button>
-        <a href="?<?= ISLE\ViewUtility::buildQuery([], ['role', 'page']); ?>" class="link-dark fw-bold">Roles</a>
-        <div class="roles ms-3 collapse<?= isset($query_params['role']) ? ' show' : '' ?>" id="roles">
-          <ul class="btn-toggle-nav list-unstyled">
 <?php
-$stmt = ISLE\Service::executeStatement('
-  SELECT * FROM `' . ISLE\Settings::get('table_prefix') . 'roles` ORDER BY `name`
-');
-while ($row = $stmt->fetch()) {
-    $bold = (($query_params['role'] ?? null) == $row['id']) ? ' fw-bold' : '';
-    echo '
-            <li>
-              <button class="btn btn-toggle invisible"></button>
-              <a href="?' . ISLE\ViewUtility::buildQuery(['role' => $row['id']], ['page']) . '" class="link-dark' . $bold . '">
-                ' . $row['name'] . '
-              </a>
-            </li>';
-}
+
+require __DIR__ . '/filters/roles.php';
+
 ?>
-          </ul>
-        </div>
-      </li>
-    </ul>
   </aside>
   <div class="d-table flex-grow-1">
-    <div class="d-flex">
+   <form method="get" id="filters">
+    <div class="d-flex gap-3">
 <?php
-$filter['clause'] = ' WHERE 1';
-$filter['params'] = [];
-if (isset($query_params['role'])) {
-    $filter['clause'] .= ' AND `users`.`role` = ?';
-    $filter['params'][] = ['value' => $query_params['role'], 'type' => PDO::PARAM_INT];
+
+echo ViewUtility::hiddenInputs(['sort', 'roles']);
+
+Select::from('
+  `' . Settings::get('table_prefix') . 'users` AS `users`
+  LEFT JOIN `' . Settings::get('table_prefix') . 'roles` AS `roles`
+    ON `users`.`role` = `roles`.`value`
+  LEFT JOIN `' . Settings::get('table_prefix') . 'transactions` AS `transactions`
+    ON `users`.`id` = `transactions`.`user`
+  LEFT JOIN (SELECT `asset`, MAX(`ts`) AS `ts` FROM `' . Settings::get('table_prefix') . 'transactions` GROUP BY `asset`) AS `last_transactions`
+    ON `transactions`.`asset` = `last_transactions`.`asset`
+    AND `transactions`.`ts` = `last_transactions`.`ts`
+    ');
+
+if (QueryString::get('role')) {
+    Select::andWhere(
+        '`users`.`role` = ?',
+        [['value' => QueryString::get('role'), 'type' => \PDO::PARAM_INT]]
+    );
 }
-if (isset($query_params['q'])) {
-    $filter['clause'] .= '
-  AND (
-    `users`.`name` LIKE ?
-    OR `users`.`name` LIKE ?
-    OR `users`.`email` LIKE ?
-    OR `users`.`email` LIKE ?
-  )';
-    $filter['params'][] = ['value' => $query_params['q'] . '%', 'type' => PDO::PARAM_STR];
-    $filter['params'][] = ['value' => '% ' . $query_params['q'] . '%', 'type' => PDO::PARAM_STR];
-    $filter['params'][] = ['value' => $query_params['q'] . '%', 'type' => PDO::PARAM_STR];
-    $filter['params'][] = ['value' => '% ' . $query_params['q'] . '%', 'type' => PDO::PARAM_STR];
+
+if (QueryString::get('q')) {
+    Select::andWhere('
+  `users`.`name` LIKE ?
+  OR `users`.`name` LIKE ?
+  OR `users`.`email` LIKE ?
+  OR `users`.`email` LIKE ?
+        ',
+        [
+            ['value' => QueryString::get('q') . '%', 'type' => \PDO::PARAM_STR],
+            ['value' => '% ' . QueryString::get('q') . '%', 'type' => \PDO::PARAM_STR],
+            ['value' => QueryString::get('q') . '%', 'type' => \PDO::PARAM_STR],
+            ['value' => '% ' . QueryString::get('q') . '%', 'type' => \PDO::PARAM_STR]
+        ]
+    );
 }
-$count = ISLE\Service::executeStatement('
-  SELECT COUNT(*)
-  FROM `' . ISLE\Settings::get('table_prefix') . 'users` AS `users`
-  ' . $filter['clause'],
-    $filter['params']
-)->fetchColumn();
-ISLE\ViewUtility::resultsHeader($count);
+
+Select::groupBy('`users`.`id`');
+
+require __DIR__ . '/filters/search.php';
+
 ?>
     </div>
+   </form>
 <?php
-$sort_fields = [
-    'name' => ['direction' => 'ASC', 'type' => 'alpha'],
-    'email' => ['direction' => 'ASC', 'type' => 'alpha'],
-    'role' => ['direction' => 'ASC', 'type' => 'alpha'],
-    'assets' => ['direction' => 'ASC', 'type' => 'numeric']
-];
-if ($count) {
+
+if (Select::count()) {
+
+    $sort_fields = [
+        'name' => 'ASC',
+        'email' => 'ASC',
+        'role' => 'ASC',
+        'assets' => 'ASC'
+    ];
+
+    echo ViewUtility::pagination(Select::count());
+
     echo '
     <div class="table-responsive">
-      <table data-node="user" class="table table-striped table-hover align-middle">
+      <table data-node="user" class="table table-striped table-hover align-middle mb-0">
         <thead>
           <tr>
             <th scope="col"></td>
-            <th scope="col">Name' . ISLE\ViewUtility::sortLink('name', $sort_fields) . '</td>
-            <th scope="col">Email' . ISLE\ViewUtility::sortLink('email', $sort_fields) . '</td>
-            <th scope="col">Role' . ISLE\ViewUtility::sortLink('role', $sort_fields) . '</td>
-            <th scope="col">Assets' . ISLE\ViewUtility::sortLink('assets', $sort_fields) . '</td>
+            <th scope="col">Name' . ViewUtility::sortLink('name', $sort_fields) . '</td>
+            <th scope="col">Email' . ViewUtility::sortLink('email', $sort_fields) . '</td>
+            <th scope="col">Role' . ViewUtility::sortLink('role', $sort_fields) . '</td>
+            <th scope="col">Assets' . ViewUtility::sortLink('assets', $sort_fields, 'numeric') . '</td>
           </tr>
         </thead>
         <tbody>';
-    $stmt = ISLE\Service::executeStatement('
- SELECT
-    `users`.`id`,
-    `users`.`name`,
-    `users`.`email`,
-    `roles`.`name` AS `role`,
-    SUM(CASE WHEN `last_transactions`.`asset` IS NOT NULL AND `transactions`.`type` = ' . ISLE\DataModels\TransactionType::CHECK_OUT . ' THEN 1 ELSE 0 END) AS `assets`
-  FROM
-    `users` AS `users`
-    LEFT JOIN `roles` AS `roles`
-      ON `users`.`role` = `roles`.`id`
-    LEFT JOIN `transactions` AS `transactions`
-      ON `users`.`id` = `transactions`.`user`
-    LEFT JOIN (SELECT `asset`, MAX(`ts`) AS `ts` FROM `transactions` GROUP BY `asset`) AS `last_transactions`
-      ON `transactions`.`asset` = `last_transactions`.`asset`
-        AND `transactions`.`ts` = `last_transactions`.`ts`
-  ' . $filter['clause'] . '
-  GROUP BY `users`.`id`
-  ' . ISLE\ViewUtility::sortClause($sort_fields) . '
-  ' . ISLE\ViewUtility::limitClause($count),
-        $filter['params']
-    );
+
+    Select::orderBy($sort_fields);
+    $stmt = Select::select('
+  `users`.`id`,
+  `users`.`name`,
+  `users`.`email`,
+  CONCAT(UCASE(LEFT(`roles`.`name`, 1)), LCASE(SUBSTRING(`roles`.`name`, 2))) AS `role`,
+  SUM(
+    CASE
+      WHEN
+        `last_transactions`.`asset` IS NOT NULL
+        AND `transactions`.`type` = ' . DataModels\TransactionType::CHECK_OUT->value . '
+      THEN 1
+      ELSE 0
+    END
+  ) AS `assets`
+        ');
+
     while ($row = $stmt->fetch()) {
         echo '
           <tr data-id="' . $row['id'] . '">
@@ -118,27 +115,29 @@ if ($count) {
             <td>' . htmlspecialchars($row['email']) . '</td>
             <td>' . $row['role'] . '</td>
             <td>
-              <a class="btn btn-sm btn-info" href="' . ISLE\ViewUtility::buildUrl('assets') . '?user=' . $row['id'] . '" title="Find Assets">
+              <a class="btn btn-sm btn-info" href="' . ViewUtility::buildUrl('assets') . '?user=' . $row['id'] . '" title="Find Assets">
                 <span class="badge bg-secondary me-1">' . $row['assets'] . '</span>
                 <i class="bi-search"></i>
               </a>
             </td>
           </tr>';
     }
+
     echo '
         </tbody>
       </table>
     </div>';
+
+    echo ViewUtility::pagination(Select::count());
+
 } else {
+
    echo '
-    <div class="mt-3">';
-    ISLE\ViewUtility::alert([
-        'type' => 'info',
-        'text' => 'No' . (count($filter['params']) ? ' matching' : '') . ' users found.'
-    ]);
-    echo '
+    <div class="mt-3">
+      ' . ViewUtility::alert('info', 'No' . (Select::hasWhere() ? ' matching' : '') . ' users found.') . '
     </div>';
 }
+
 ?>
   </div>
 </div>

@@ -1,46 +1,47 @@
 <?php
 
+namespace NASA\ISLE;
+
 require_once 'includes/config.php';
 
 if ($_POST) {
-    if ($_SESSION['user']['role'] < ISLE\DataModels\Role::CONTRIBUTOR) {
-        throw new Exception('You are not authorized to edit categories.');
+    if (!Service::getUser()->hasRole(DataModels\Role::CONTRIBUTOR)) {
+        throw new \Exception('You are not authorized to edit categories.');
     }
 
     if (isset($_POST['id'])) {
         if (isset($_GET['delete'])) {
             unset($_SESSION['post']);
-            ISLE\Service::deleteCategory($_POST['id']);
+            Service::deleteCategory(DataModels\Category::validateId($_POST['id']));
             $_SESSION['message']['type'] = 'success';
             $_SESSION['message']['text'] = 'Category deleted successfully';
         } else {
             try {
-                ISLE\Service::editCategory($_POST);
+                Service::editCategory(DataModels\Category::from($_POST));
                 $_SESSION['message']['type'] = 'success';
                 $_SESSION['message']['text'] = 'Category updated succesfully';
                 unset($_SESSION['post']);
-            } catch (Exception $e) {
-                $_SESSION['appendJS'] = 'ISLE.form(`method=html&html=categoryForm&id=' . $_POST['id'] . '`);';
+            } catch (\Exception $e) {
+                $_SESSION['js'] = 'ISLE.form(`category&id=' . $_POST['id'] . '`);';
                 $_SESSION['post'] = $_POST;
                 $_SESSION['post']['error'] = $e->getMessage();
             }
         }
     } else {
         try {
-            ISLE\Service::addCategory($_POST);
+            Service::addCategory(DataModels\Category::from($_POST));
             $_SESSION['message']['type'] = 'success';
             $_SESSION['message']['text'] = 'Category added successfully';
             unset($_SESSION['post']);
-        } catch (Exception $e) {
-            $_SESSION['appendJS'] = 'ISLE.form(`method=html&html=categoryForm`);';
+        } catch (\Exception $e) {
+            $_SESSION['js'] = 'ISLE.form(`category`);';
             $_SESSION['post'] = $_POST;
             $_SESSION['post']['error'] = $e->getMessage();
         }
     }
-    header('Location: ' . $_SERVER['REQUEST_URI']); // Clear POST data
-    exit;
+    ViewUtility::return();
 }
 
 require_once 'includes/views/layouts/pagestart.php';
-ISLE\ViewUtility::treePage('categories', 'Category');
+echo ViewUtility::treePage('categories', 'Category');
 require_once 'includes/views/layouts/pageend.php';

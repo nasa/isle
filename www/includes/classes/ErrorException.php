@@ -1,5 +1,6 @@
 <?php
-namespace ISLE;
+
+namespace NASA\ISLE;
 
 class ErrorException extends \ErrorException
 {

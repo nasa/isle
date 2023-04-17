@@ -71,6 +71,7 @@ class ISLE {
         }
         element.readOnly = true;
         const btn = document.createElement('div');
+        btn.dataset.role = 'clear';
         btn.classList.add('btn', 'text-secondary', 'position-absolute', 'bottom-0', 'start-0');
         btn.style.zIndex = 4; // .input-group>.form-control:focus {z-index: 3}
         btn.innerHTML = '<i class="bi-x-lg"></i>';
@@ -86,6 +87,7 @@ class ISLE {
         element.insertAdjacentElement('afterend', btn);
       });
     });
+
     parentElement.querySelectorAll('input.singular[data-autocomplete][data-target]~[data-role="clear"]').forEach(element => {
       element.addEventListener('click', event => {
         const input = element.parentElement.querySelector('.singular');
@@ -124,7 +126,6 @@ class ISLE {
                 imageContainer.querySelector('[name="image"]').value = data.hash[0];
                 imageContainer.classList.remove('d-none');
             }).catch(error => {
-              console.error(error);
               return ISLE.error('File is not an image.');
             });
           } else if (element.dataset.upload == "multiple") {
@@ -200,7 +201,7 @@ class ISLE {
 
     parentElement.querySelectorAll('[data-form]').forEach(element => {
       element.addEventListener('click', event => {
-        ISLE.form(element.dataset.form);
+        ISLE.form(`${element.dataset.form}`);
       });
     });
 
@@ -228,7 +229,7 @@ class ISLE {
       element.addEventListener('click', event => {
         const id = element.closest('[data-id]').dataset.id;
         const type = element.dataset.transact;
-        ISLE.form(`transactionForm&type=${type}&asset=${id}`);
+        ISLE.form(`transaction&type=${type}&asset=${id}`);
       });
     });
 
@@ -267,10 +268,14 @@ class ISLE {
     element.addEventListener('input', event => {
       clearTimeout(hideTimeout);
       if (element.value in cache) {
-        dropdownElement.innerHTML = '';
-        cache[element.value].forEach(child => {
-          dropdownElement.append(child);
-        });
+        if (cache[element.value].length) {
+          dropdownElement.innerHTML = '';
+          cache[element.value].forEach(child => {
+            dropdownElement.append(child);
+          });
+        } else {
+          dropdownElement.innerHTML = '<button type="button" class="dropdown-item text-secondary fst-italic" disabled>No results</button>';
+        }
         dropdown.show(); // Causes hide()
         return;
       }
@@ -352,13 +357,17 @@ class ISLE {
   }
 
   static fetch(queryString, init = {}) {
-    return fetch(`${window['web_root']}/ajax.php?${queryString}`, init).then(response => {
+    const referrer = btoa(encodeURIComponent(document.location.href));
+    return fetch(`${window['web_root']}/ajax.php?referrer=${referrer}&${queryString}`, init).then(response => {
       // Handle bad responses
       if (response.ok) {
         if (response.headers.get('content-type').startsWith('text/')) {
           return response.text();
         }
         return response;
+      }
+      if (response.status == 401) {
+          window.location.reload();
       }
       throw `${response.status}: ${response.statusText}`;
     }).then(data => {
@@ -386,7 +395,7 @@ class ISLE {
   }
 
   static form(queryString) {
-    return this.appendFetch(queryString).then(dialog => {
+    return this.appendFetch(`forms/${queryString}`).then(dialog => {
       // Use modal footer buttons, which are not inside the form
       const form = dialog.querySelector('form');
       dialog.querySelector('.modal-footer button[type="submit"]').addEventListener('click', event => {
@@ -398,7 +407,7 @@ class ISLE {
       const confirmDelete = dialog.querySelector('.modal-footer .text-danger');
       if (confirmDelete) {
         confirmDelete.addEventListener('click', event => {
-          form.action += '?delete=1';
+          form.action = `${form.action.split('#')[0]}?delete=1`;
           form.submit();
         });
       }
@@ -485,7 +494,7 @@ document.addEventListener('DOMContentLoaded', event => {
   /** Model editor launchers */
   document.querySelectorAll('[data-node] [data-id] [data-role="edit"], [data-node][data-id][data-role="edit"]').forEach(element => {
     element.addEventListener('click', event => {
-      const form = element.closest('[data-node]').dataset.node + 'Form';
+      const form = element.closest('[data-node]').dataset.node;
       const id = element.closest('[data-id]').dataset.id;
       ISLE.form(`${form}&id=${id}`);
     });
@@ -520,10 +529,19 @@ document.addEventListener('DOMContentLoaded', event => {
   document.querySelectorAll('#filters #attribute').forEach(element => {
     element.addEventListener('change', event => {
       const adder = document.querySelector('[data-autocomplete="attributes"][data-target="attribute"]');
-      ISLE.fetchHtml(`attributeSelects&attributes[]=${element.value}`).then(newElement => {
+      const attributes = element.closest('#filters').querySelectorAll('[id^="attribute-"]');
+      for (let i = 0; i < attributes.length; i++) {
+        if (element.value == attributes[i].id.substring(10)) {
+          attributes[i].classList.add('shadow-lg');
+          setTimeout(function() { attributes[i].classList.remove('shadow-lg'); }, 1000);
+          adder.value = '';
+          return;
+        }
+      }
+      ISLE.fetchHtml(`filters/attributes&attributes[${element.value}]=`).then(newElement => {
+        newElement.querySelector('select').selectedIndex = -1;
         element.closest('.col-auto').before(newElement);
         adder.value = '';
-        adder.focus();
       });
     });
   });
@@ -538,15 +556,21 @@ document.addEventListener('DOMContentLoaded', event => {
         const a = document.createElement('a');
         a.href = URL.createObjectURL(data);
         a.download = filename;
+        a.style.display = 'none';
         document.body.append(a);
         a.dispatchEvent(new MouseEvent('click'));
+        a.remove();
       });
     });
   });
 
   document.querySelectorAll('[data-import]').forEach(element => {
     element.addEventListener('click', event => {
-      const fileInput = document.createElement('input');
+      // If user cancels file selection (undetectable), input element remains
+      let fileInput = document.querySelector('body > input[type="file"]');
+      if (!fileInput) {
+        fileInput = document.createElement('input');
+      }
       fileInput.type = 'file';
       fileInput.style.display = 'none';
       fileInput.addEventListener('change', event => {
@@ -609,6 +633,14 @@ document.addEventListener('DOMContentLoaded', event => {
       timeout = setTimeout(() => {
         img.remove();
       }, 500);
+    });
+  });
+
+  document.querySelectorAll('.pagination select').forEach(element => {
+    element.addEventListener('change', event => {
+      ISLE.fetch(`method=data&key=results_per_page&value=${element.selectedOptions[0].value}`).then(data => {
+        window.location.reload();
+      });
     });
   });
 

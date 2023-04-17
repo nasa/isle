@@ -1,27 +1,46 @@
 <?php
 
-namespace ISLE\DataModels;
+namespace NASA\ISLE\DataModels;
 
 class User extends Node
 {
-    const DEFAULT = ['id' => 0, 'name' => 'User', 'role' => Role::DOES_NOT_EXIST];
+    public string $name;
+    public string $email;
+    public Role $role;
+    public string|null $hash;
+    public int|null $id;
 
-    public static function validate($node) {
+    public static function from(array $node): User
+    {
         try {
-            \ISLE\Validate::stringLength(trim($node['name']), 1);
+            $name = static::validateString(trim($node['name']), 1);
         } catch (\Exception $e) {
             throw new \Exception(str_replace('String', 'User name', $e->getMessage()));
         }
-        \ISLE\Validate::email(trim($node['email']));
-        try {
-            \ISLE\Validate::stringLength($node['password'], 8);
-        } catch (\Exception $e) {
-            throw new \Exception(str_replace('String', 'Password', $e->getMessage()));
+        $email = static::validateEmail(trim($node['email']));
+        if (isset($node['password'])) {
+            try {
+                $hash = password_hash(
+                    static::validateString($node['password'], 8),
+                    PASSWORD_DEFAULT
+                );
+            } catch (\Exception $e) {
+                throw new \Exception(str_replace('String', 'Password', $e->getMessage()));
+            }
+        } else {
+            $hash = null;
         }
-        $node['hash'] = password_hash($node['password'], PASSWORD_DEFAULT);
-        if (!in_array($node['role'], Role::getValues())) {
+        try {
+             $role = Role::from($node['role']);
+        } catch (\ValueError $e) {
             throw new \Exception('Unrecognized role: ' . htmlspecialchars($node['role']));
         }
-        return $node;
+        $id = static::validateId($node['id'] ?? null);
+        return new static($name, $email, $role, $hash, $id);
+    }
+
+    public function hasRole(Role $role)
+    {
+        return $this->role->value >= $role->value;
     }
 }

@@ -1,18 +1,28 @@
 <?php
 
-namespace ISLE\DataModels;
+namespace NASA\ISLE\DataModels;
 
 class Asset extends Node
 {
-    static public function validate($node)
+    public int $model;
+    public string $serial;
+    public int $location;
+    public array $attributes = [];
+    public array $attachments = [];
+    public int|null $id;
+
+    public static function from(array $node): Asset
     {
+        $model = static::validateId($node['model']);
         try {
-            $node['serial'] = \ISLE\Validate::stringLength(trim($node['serial']), 1);
+            $serial = static::validateString(trim($node['serial']), 1);
         } catch (\Exception $e) {
             throw new \Exception(str_replace('String', 'Serial', $e->getMessage()));
         }
-        parent::validateAttachments($node);
-        parent::validateAttributes($node);
-        return $node;
+        $location = static::validateId($node['location']);
+        $attributes = static::validateAttributes($node);
+        $attachments = static::validateAttachments($node);
+        $id = static::validateId($node['id'] ?? null);
+        return new static($model, $serial, $location, $attributes, $attachments, $id);
     }
 }

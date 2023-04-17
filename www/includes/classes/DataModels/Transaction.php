@@ -1,43 +1,34 @@
 <?php
 
-namespace ISLE\DataModels;
+namespace NASA\ISLE\DataModels;
 
 class Transaction extends Node
 {
-    static public function validate($node)
+    public TransactionType $type;
+    public int $user;
+    public int $asset;
+    public int|null $location;
+    public \DateTime|null $returning;
+    public string|null $notes;
+    public int|null $id;
+
+    public static function from(array $node): Transaction
     {
-        if (!($node['id'] ?? 0)) {
-            $last_type = \ISLE\Service::executeStatement('
-  SELECT `type`
-  FROM `' . \ISLE\Settings::get('table_prefix') . 'transactions`
-  WHERE `asset` = ?
-  ORDER BY `ts` DESC
-  LIMIT 1',
-                [['value' => $node['asset'], 'type' => \PDO::PARAM_INT]]
-            )->fetchColumn();
-            switch ($last_type) {
-                case TransactionType::CHECK_OUT:
-                    if ($node['type'] != TransactionType::CHECK_IN) {
-                        throw new \Exception('Asset must be checked in first');
-                    }
-                    break;
-                case TransactionType::RESTRICT:
-                    if ($node['type'] != TransactionType::UNRESTRICT) {
-                        throw new \Exception('Asset must be unrestricted first');
-                    }
-                    break;
-                default:
+        $type = TransactionType::from(intval($node['type']));
+        $user = static::validateId($node['user']);
+        $asset = static::validateId($node['asset']);
+        if ($type == TransactionType::CHECK_OUT) {
+            if (!isset($node['location'])) {
+                throw new \Exception('Location is required for check-out');
+            }
+            if (!isset($node['returning'])) {
+                throw new \Exception('Return date is required for check-out');
             }
         }
-        if ($node['type'] != TransactionType::CHECK_OUT) {
-            $node['location'] = \ISLE\Service::executeStatement('
-  SELECT `location`
-  FROM `' . \ISLE\Settings::get('table_prefix') . 'assets`
-  WHERE `id` = ?',
-                [['value' => $node['asset'], 'type' => \PDO::PARAM_INT]]
-            )->fetchColumn();
-        }
-        $node['returning'] = $node['type'] == TransactionType::CHECK_OUT ? \ISLE\Validate::date($node['returning']) : null;
-        return $node;
+        $location = $type == TransactionType::CHECK_OUT ? static::validateId($node['location']) : null;
+        $returning = $type == TransactionType::CHECK_OUT ? static::validateDate($node['returning']) : null;
+        $notes = $node['notes'] ?? null;
+        $id = static::validateId($node['id'] ?? null);
+        return new static($type, $user, $asset, $location, $returning, $notes, $id);
     }
 }

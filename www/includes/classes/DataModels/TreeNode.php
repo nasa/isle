@@ -1,17 +1,22 @@
 <?php
 
-namespace ISLE\DataModels;
+namespace NASA\ISLE\DataModels;
 
 abstract class TreeNode extends Node
 {
-    static public function validate($node)
+    public string $name;
+    public int $parent;
+    public int|null $id;
+
+    public static function from(array $node): TreeNode
     {
         try {
-            \ISLE\Validate::stringLength(trim($node['name']), 1);
+            $name = static::validateString(trim($node['name']), 1);
         } catch (\Exception $e) {
             throw new \Exception(str_replace('String', 'Name', $e->getMessage()));
         }
-        $node['parent'] = max(1, intval($node['parent']));
-        return $node;
+        $parent = max(1, intval($node['parent']));
+        $id = static::validateId($node['id'] ?? null);
+        return new static($name, $parent, $id);
     }
 }

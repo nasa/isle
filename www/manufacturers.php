@@ -1,42 +1,43 @@
 <?php
 
+namespace NASA\ISLE;
+
 require_once 'includes/config.php';
 
 if ($_POST) {
-    if ($_SESSION['user']['role'] < ISLE\DataModels\Role::CONTRIBUTOR) {
-        throw new Exception('You are not authorized to edit manufacturers.');
+    if (!Service::getUser()->hasRole(DataModels\Role::CONTRIBUTOR)) {
+        throw new \Exception('You are not authorized to edit manufacturers.');
     }
 
     if (isset($_POST['id'])) {
         if (isset($_GET['delete'])) {
             unset($_SESSION['post']);
-            ISLE\Service::deleteManufacturer($_POST['id']);
+            Service::deleteManufacturer(DataModels\Manufacturer::validateId($_POST['id']));
             $_SESSION['message']['type'] = 'success';
             $_SESSION['message']['text'] = 'Manufacturer deleted successfully';
         } else {
             try {
-                ISLE\Service::editManufacturer($_POST);
+                Service::editManufacturer(DataModels\Manufacturer::from($_POST));
                 $_SESSION['message']['type'] = 'success';
                 $_SESSION['message']['text'] = 'Manufacturer updated successfully';
-            } catch (Exception $e) {
-                $_SESSION['appendJS'] = 'ISLE.form(`method=html&html=manufacturerForm&id=' . $_POST['id'] . '`);';
+            } catch (\Exception $e) {
+                $_SESSION['js'] = 'ISLE.form(`manufacturer&id=' . $_POST['id'] . '`);';
                 $_SESSION['post'] = $_POST;
                 $_SESSION['post']['error'] = $e->getMessage();
             }
         }
     } else {
         try {
-            ISLE\Service::addManufacturer($_POST);
+            Service::addManufacturer(DataModels\Manufacturer::from($_POST));
             $_SESSION['message']['type'] = 'success';
             $_SESSION['message']['text'] = 'Manufacturer added successfully';
-        } catch (Exception $e) {
-            $_SESSION['appendJS'] = 'ISLE.form(`method=html&html=manufacturerForm`);';
+        } catch (\Exception $e) {
+            $_SESSION['js'] = 'ISLE.form(`manufacturer`);';
             $_SESSION['post'] = $_POST;
             $_SESSION['post']['error'] = $e->getMessage();
         }
     }
-    header('Location: ' . $_SERVER['REQUEST_URI']); // Clear POST data
-    exit;
+    ViewUtility::return();
 }
 
 require_once 'includes/views/layouts/pagestart.php';

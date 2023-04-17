@@ -1,11 +1,22 @@
 <?php
 
-namespace ISLE\DataModels;
+namespace NASA\ISLE\DataModels;
 
-class TransactionType extends Enum
+enum TransactionType: int
 {
-    public const CHECK_OUT = 1;
-    public const CHECK_IN = 2;
-    public const RESTRICT = 3;
-    public const UNRESTRICT = 4;
+    case NONE = 0;
+    case CHECK_OUT = 1;
+    case CHECK_IN = 2;
+    case RESTRICT = 3;
+    case UNRESTRICT = 4;
+
+    public function displayName()
+    {
+        return ucwords(strtolower(str_replace('_', '-', $this->name)));
+    }
+
+    public function isAvailable()
+    {
+        return ($this != $this::class::CHECK_OUT) && ($this != $this::class::UNRESTRICT);
+    }
 }

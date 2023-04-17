@@ -1,43 +1,44 @@
 <?php
 
+namespace NASA\ISLE;
+
 require_once 'includes/config.php';
 
 if ($_POST) {
-    if ($_SESSION['user']['role'] < ISLE\DataModels\Role::CONTRIBUTOR) {
-       throw new Exception('You are not authorized to edit asset models.');
+    if (!Service::getUser()->hasRole(DataModels\Role::CONTRIBUTOR)) {
+       throw new \Exception('You are not authorized to edit asset models.');
     }
     if (isset($_POST['id'])) {
         if (isset($_GET['delete'])) {
             unset($_SESSION['post']);
-            ISLE\Service::deleteModel($_POST['id']);
+            Service::deleteModel(DataModels\Model::validateId($_POST['id']));
             $_SESSION['message']['type'] = 'success';
             $_SESSION['message']['text'] = 'Model deleted successfully';
         } else {
             try {
-                ISLE\Service::editModel($_POST);
+                Service::editModel(DataModels\Model::from($_POST));
                 $_SESSION['message']['type'] = 'success';
                 $_SESSION['message']['text'] = 'Model updated successfully';
                 unset($_SESSION['post']);
-            } catch (Exception $e) {
-                $_SESSION['appendJS'] = 'ISLE.form(`method=html&html=modelForm&id=' . $_POST['id'] . '`);';
+            } catch (\Exception $e) {
+                $_SESSION['js'] = 'ISLE.form(`model&id=' . $_POST['id'] . '`);';
                 $_SESSION['post'] = $_POST;
                 $_SESSION['post']['error'] = $e->getMessage();
             }
         }
     } else {
         try {
-            $id = ISLE\Service::addModel($_POST);
+            Service::addModel(DataModels\Model::from($_POST));
             $_SESSION['message']['type'] = 'success';
             $_SESSION['message']['text'] = 'Model added successfully';
             unset($_SESSION['post']);
-        } catch (Exception $e) {
-            $_SESSION['appendJS'] = 'ISLE.form(`method=html&html=modelForm`);';
+        } catch (\Exception $e) {
+            $_SESSION['js'] = 'ISLE.form(`model`);';
             $_SESSION['post'] = $_POST;
             $_SESSION['post']['error'] = $e->getMessage();
         }
     }
-    header('Location: ' . $_SERVER['HTTP_REFERER']); // Clear POST data
-    exit;
+    ViewUtility::return();
 }
 
 require_once 'includes/views/layouts/pagestart.php';

@@ -1,16 +1,20 @@
 <?php
 
-namespace ISLE\DataModels;
+namespace NASA\ISLE\DataModels;
 
 class Manufacturer extends Node
 {
-    public static function validate($node)
+    public string $name;
+    public int|null $id;
+
+    public static function from(array $node): Manufacturer
     {
         try {
-            \ISLE\Validate::stringLength(trim($node['name']), 1);
+            $name = static::validateString(trim($node['name'] ?? ''), 1);
         } catch (\Exception $e) {
             throw new \Exception(str_replace('String', 'Name', $e->getMessage()));
         }
-        return $node;
+        $id = static::validateId($node['id'] ?? null);
+        return new static($name, $id);
     }
 }

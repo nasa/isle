@@ -1,9 +1,11 @@
 <?php
 
+namespace NASA\ISLE;
+
 $cart = $_REQUEST['html'];
 
-if (count($_SESSION[$cart]) == 0) {
-  throw new Exception(ucfirst($cart) . ' is empty');
+if (count(Service::getUserData($cart)) == 0) {
+  throw new \Exception(ucfirst($cart) . ' is empty');
 }
 
 ?>
@@ -11,7 +13,7 @@ if (count($_SESSION[$cart]) == 0) {
   <div class="offcanvas-header">
     <h5 id="offcanvasHeaderLabel"><?= ucfirst($cart); ?></h5>
     <button type="button" class="btn btn-<?= $cart == 'cart' ? 'primary' : 'warning'; ?>"
-      data-transact="<?= $cart == 'cart' ? ISLE\DataModels\TransactionType::CHECK_OUT : ISLE\DataModels\TransactionType::CHECK_IN; ?>" data-id="0">
+      data-transact="<?= ($cart == 'cart' ? DataModels\TransactionType::CHECK_OUT : DataModels\TransactionType::CHECK_IN)->value ?>" data-id="0">
       <i class="bi-arrow-<?= $cart == 'cart' ? 'up' : 'down'; ?>-circle me-1"></i>
       Check-<?= $cart == 'cart' ? 'out' : 'in'; ?>
     </button>
@@ -20,33 +22,48 @@ if (count($_SESSION[$cart]) == 0) {
   <div class="offcanvas-body">
 <?php
 
-$params = [];
-foreach ($_SESSION[$cart] as $asset_id) {
-    $params[] = ['value' => $asset_id, 'type' => \PDO::PARAM_INT];
-}
-$stmt = ISLE\Service::executeStatement('
+$stmt = Service::execute('
   SELECT
     `assets`.*,
     `models`.`description`,
+    COALESCE(`transactions`.`type`, ' . DataModels\TransactionType::NONE->value . ') AS `type`,
+    `transactions`.`user`,
     `uploads`.`hash` AS `image`
-  FROM `' . ISLE\Settings::get('table_prefix') . 'assets` AS `assets`
-  JOIN `' . ISLE\Settings::get('table_prefix') . 'models` AS `models`
+  FROM `' . Settings::get('table_prefix') . 'assets` AS `assets`
+  JOIN `' . Settings::get('table_prefix') . 'models` AS `models`
     ON `assets`.`model` = `models`.`id`
-  JOIN `' . ISLE\Settings::get('table_prefix') . 'uploads` AS `uploads`
+  LEFT JOIN `' . Settings::get('table_prefix') . 'uploads` AS `uploads`
     ON `models`.`image` = `uploads`.`hash`
-  WHERE `assets`.`id` IN (' . implode(',', array_fill(0, count($_SESSION[$cart]), '?')) . ')',
-    $params
+  LEFT JOIN (
+    SELECT `asset`, MAX(`ts`) AS `ts`
+    FROM `' . Settings::get('table_prefix') . 'transactions`
+    GROUP BY `asset`
+  ) AS `last_transactions`
+    ON `assets`.`id` = `last_transactions`.`asset`
+  LEFT JOIN `' . Settings::get('table_prefix') . 'transactions` AS `transactions`
+    ON
+      `transactions`.`asset` = `last_transactions`.`asset`
+      AND `transactions`.`ts` = `last_transactions`.`ts`
+  WHERE `assets`.`id` IN (' . implode(',', array_fill(0, count(Service::getUserData($cart)), '?')) . ')',
+    array_map(
+        function($asset_id) {
+            return ['value' => $asset_id, 'type' => \PDO::PARAM_INT];
+        },
+        Service::getUserData($cart)
+    )
 );
+
 if ($stmt) {
     echo '
-<table>
+<table class="table">
   <tbody>';
     while ($asset = $stmt->fetch()) {
+        $available = DataModels\TransactionType::from($asset['type'])->isAvailable() || $asset['user'] == Service::getUser()->id;
         echo '
-    <tr data-id="' . $asset['id'] . '">
+    <tr data-id="' . $asset['id'] . '"' . ($available ? '' : ' class="text-muted text-decoration-line-through" title="No longer available"') . '>
       <td class="pb-3">';
         if (!empty($asset['image'])) {
-            $img_path = ISLE\Settings::get('web_root') . '/uploads/images/thumbs/' . substr($asset['image'], 0, 2) . '/' . $asset['image'] . '.jpg';
+            $img_path = Settings::get('web_root') . '/uploads/images/thumbs/' . substr($asset['image'], 0, 2) . '/' . $asset['image'] . '.jpg';
             echo '<img class="float-start me-2"src="' . $img_path . '">';
         }
         echo '

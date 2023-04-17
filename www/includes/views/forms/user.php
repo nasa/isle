@@ -1,16 +1,22 @@
 <?php
+
+namespace NASA\ISLE;
+
 if (isset($_GET['id'])) {
-    $row = ISLE\Service::executeStatement(
-        'SELECT * FROM `' . ISLE\Settings::get('table_prefix') . 'users` WHERE `id` = ?',
-        [['value' => $_GET['id'], 'type' => PDO::PARAM_INT]]
+    $row = Service::execute(
+        'SELECT * FROM `' . Settings::get('table_prefix') . 'users` WHERE `id` = ?',
+        [['value' => $_GET['id'], 'type' => \PDO::PARAM_INT]]
     )->fetch();
 } else {
     $row = [];
 }
+
 ob_start();
+
 ?>
-<form method="post" action="<?= ISLE\ViewUtility::buildUrl('users') ?>" autocomplete="off" class="needs-validation<?= isset($_SESSION['post']) ? ' was-validated' : ''; ?>" novalidate>
-  <input type="hidden" name="csrfToken" value="<?= $_SESSION['csrfToken']; ?>">
+<form method="post" action="<?= ViewUtility::buildUrl('users') ?>" autocomplete="off" class="needs-validation<?= isset($_SESSION['post']) ? ' was-validated' : ''; ?>" novalidate>
+  <input type="hidden" name="csrf_token" value="<?= $_SESSION['csrf_token'] ?>">
+  <input type="hidden" name="referrer" value="<?= $_GET['referrer'] ?? '' ?>">
   <?= isset($row['id']) ? '<input type="hidden" name="id" value="' . $row['id'] . '">' : ''; ?>
   <div class="form-floating">
     <input id="name" type="text" name="name" class="form-control" value="<?= $_SESSION['post']['name'] ?? ($row['name'] ?? ''); ?>" required>
@@ -28,30 +34,34 @@ ob_start();
     <div class="invalid-feedback">Password must be at least 8 characters</div>
   </div>
   <div class="form-floating">
-    <select id="role" name="role" class="form-select" required>
+    <select id="role" name="role" class="form-select" required <?= Service::getUser()->hasRole(DataModels\Role::ADMINISTRATOR) ? '' : ' disabled' ?>>
 <?php
-$roles = array_filter(ISLE\DataModels\Role::getValues());
-foreach ($roles as $key => $value) {
-    $selected = $value == ($_SESSION['post']['role'] ?? ($row['role'] ?? ISLE\DataModels\Role::USER)) ? ' selected' : '';
+
+$roles = DataModels\Role::cases();
+
+foreach ($roles as $role) {
+    if ($role == DataModels\Role::DOES_NOT_EXIST) {
+        continue;
+    }
+
+    $selected = $role->value == ($_SESSION['post']['role'] ?? ($row['role'] ?? DataModels\Role::USER->value)) ? ' selected' : '';
+
     echo '
-     <option value="' . $value . '"' . $selected . '>' . $key . '</option>';
+     <option value="' . $role->value . '"' . $selected . '>' . $role->displayName() . '</option>';
 }
+
 ?>
     </select>
     <label for="role">Role</label>
   </div>
 <?php
+
 if (isset($_SESSION['post']['error'])) {
     echo '
   <div class="is-invalid"></div>
   <div class="invalid-feedback">' . $_SESSION['post']['error'] . '</div>';
 }
+
 ?>
 </form>
-<?php
-ISLE\ViewUtility::modalWrapper(
-    (isset($_GET['id']) ? 'Edit' : 'Add') . ' User',
-    ob_get_clean(),
-    isset($_GET['id'])
-);
-?>
+<?= ViewUtility::modal((isset($_GET['id']) ? 'Edit' : 'Add') . ' User', ob_get_clean(), isset($_GET['id'])) ?>

@@ -1,13 +1,18 @@
 <?php
 
-namespace ISLE\DataModels;
+namespace NASA\ISLE\DataModels;
 
-class Role extends Enum
+enum Role: int
 {
-    public const DOES_NOT_EXIST = 0;
-    public const DISABLED = 1;
-    public const VIEWER = 2;
-    public const USER = 4;
-    public const CONTRIBUTOR = 8;
-    public const ADMINISTRATOR = 16;
+    case DOES_NOT_EXIST = 0;
+    case DISABLED = 1;
+    case VIEWER = 2;
+    case USER = 4;
+    case CONTRIBUTOR = 8;
+    case ADMINISTRATOR = 16;
+
+    public function displayName()
+    {
+        return ucwords(strtolower($this->name));
+    }
 }

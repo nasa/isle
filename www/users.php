@@ -1,44 +1,61 @@
 <?php
 
-require_once 'includes/config.php';
+namespace NASA\ISLE;
 
-if ($_SESSION['user']['role'] < ISLE\DataModels\Role::ADMINISTRATOR) {
-    throw new Exception('You are not authorized to view this page.');
-}
+require_once 'includes/config.php';
 
 if ($_POST) {
     if (isset($_POST['id'])) {
+        if (!Service::getUser()->hasRole(DataModels\Role::ADMINISTRATOR)) {
+            if ($_POST['id'] != Service::getUser()->id) {
+                throw new \Exception('You are not authorized to edit other users.');
+            }
+            if (isset($_POST['role'])) {
+                if ($_POST['role'] != Service::getUser()->role->value) {
+                    throw new \Exception('You are not authorized to change roles.');
+                }
+            } else {
+                $_POST['role'] = Service::getUser()->role->value;
+            }
+        }
         if (isset($_GET['delete'])) {
             unset($_SESSION['post']);
-            ISLE\Service::deleteUser($_POST['id']);
+            Service::deleteUser($_POST['id']);
             $_SESSION['message']['type'] = 'success';
             $_SESSION['message']['text'] = 'User deleted successfully';
         } else {
             try {
-                ISLE\Service::editUser($_POST);
+                Service::editUser(DataModels\User::from($_POST));
                 $_SESSION['message']['type'] = 'success';
                 $_SESSION['message']['text'] = 'User updated successfully';
                 unset($_SESSION['post']);
-            } catch (Exception $e) {
-                $_SESSION['appendJS'] = 'ISLE.form(`method=html&html=userForm&id=' . $_POST['id'] . '`);';
+            } catch (\Exception $e) {
+                $_SESSION['js'] = 'ISLE.form(`user&id=' . $_POST['id'] . '`);';
                 $_SESSION['post'] = $_POST;
                 $_SESSION['post']['error'] = $e->getMessage();
             }
         }
     } else {
+        if (!Service::getUser()->hasRole(DataModels\Role::ADMINISTRATOR)) {
+            throw new \Exception('You are not authorized to add users.');
+        }
         try {
-            ISLE\Service::addUser($_POST);
+            Service::addUser(DataModels\User::from($_POST));
             $_SESSION['message']['type'] = 'success';
             $_SESSION['message']['text'] = 'User added successfully';
             unset($_SESSION['post']);
-        } catch (Exception $e) {
-            $_SESSION['appendJS'] = 'ISLE.form(`method=html&html=userForm`);';
+        } catch (\Exception $e) {
+            $_SESSION['js'] = 'ISLE.form(`user`);';
             $_SESSION['post'] = $_POST;
             $_SESSION['post']['error'] = $e->getMessage();
         }
     }
-    header('Location: ' . $_SERVER['REQUEST_URI']); // Clear POST data
+    ViewUtility::return();
     exit;
+}
+
+if (!Service::getUser()->hasRole(DataModels\Role::ADMINISTRATOR)) {
+    throw new \Exception('You are not authorized to view this page.');
 }
 
 require_once 'includes/views/layouts/pagestart.php';

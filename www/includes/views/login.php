@@ -1,6 +1,6 @@
 <h3>Login</h3>
 <form method="post" action="?login=1">
-  <input type="hidden" name="csrfToken" value="<?= $_SESSION['csrfToken']; ?>">
+  <input type="hidden" name="csrf_token" value="<?= $_SESSION['csrf_token']; ?>">
   <div class="form-floating mb-3">
     <input type="text" id="email" name="email" class="form-control" required>
     <label for="email">Email</label>

@@ -1,34 +1,48 @@
 <?php
 
-namespace ISLE\DataModels;
+namespace NASA\ISLE\DataModels;
 
 class Model extends Node
 {
-    static public function validate($node)
+    public int $manufacturer;
+    public string $model;
+    public string $description;
+    public string|null $series;
+    public string|null $url;
+    public array $categories = [];
+    public array $attributes = [];
+    public string|null $image;
+    public array $attachments = [];
+    public int|null $id;
+
+    public static function from(array $node): Model
     {
+        $manufacturer = static::validateId($node['manufacturer']);
         try {
-            $node['description'] = \ISLE\Validate::stringLength(trim($node['description']), 16);
-        } catch (\Exception $e) {
-            throw new \Exception(str_replace('String', 'Description', $e->getMessage()));
-        }
-        try {
-            $node['model'] = \ISLE\Validate::stringLength(trim($node['model']), 1);
+            $model = static::validateString(trim($node['model']), 1);
         } catch (\Exception $e) {
             throw new \Exception(str_replace('String', 'Model', $e->getMessage()));
         }
-        $node['series'] = trim($node['series'] ?? null);
-        if ($node['series'] == '') {
-           $node['series'] = null;
-        } else if ($node['series'] == \ISLE\ViewUtility::NULL_LABEL) {
+        try {
+            $description = static::validateString(trim($node['description']), 16);
+        } catch (\Exception $e) {
+            throw new \Exception(str_replace('String', 'Description', $e->getMessage()));
+        }
+        $series = trim($node['series'] ?? null);
+        if ($series == '') {
+           $series = null;
+        } else if ($series == \ISLE\ViewUtility::NULL_LABEL) {
             throw new \Exception('Series cannot be "' . \ISLE\ViewUtility::NULL_LABEL . '"');
         }
-        $node['url'] = trim($node['url'] ?? null) ?: null;
-        $node['url'] = is_null($node['url']) ? null : \ISLE\Validate::url($node['url']);
-        $node['image'] = $node['image'] ?: null;
-        parent::validateAttachments($node);
-        parent::validateAttributes($node);
-        $node['categories'] = ($node['categories'] ?? []);
-        $node['categories'] = is_array($node['categories']) ? array_unique($node['categories']) : [];
-        return $node;
+        $url = trim($node['url'] ?? null) ?: null;
+        $url = is_null($url) ? null : static::validateURL($url);
+        $image = $node['image'] ?: null;
+        $attachments = static::validateAttachments($node);
+        $attributes = static::validateAttributes($node);
+        $categories = ($node['categories'] ?? []);
+        $categories = is_array($categories) ? array_unique($categories) : [];
+        $id = static::validateId($node['id'] ?? null);
+        return new static($manufacturer, $model, $description, $series, $url,
+                          $categories, $attributes, $image, $attachments, $id);
     }
 }

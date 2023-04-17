@@ -1,17 +1,17 @@
 <h3 class="border-bottom mb-3">Setup</h3>
 <form method="post" class="needs-validation" novalidate>
-  <input type="hidden" name="csrfToken" value="<?= $_SESSION['csrfToken']; ?>">
+  <input type="hidden" name="csrf_token" value="<?= $_SESSION['csrf_token']; ?>">
 <?php
 if (($_SESSION['state'] ?? null) != 'adminonly') {
 ?>
   <h6 class="border-bottom">Site Information</h6>
   <div class="form-floating mb-3">
-    <input type="text" id="web_root" name="web_root" class="form-control" pattern="/.*" value="<?= $_POST['web_root'] ?? ISLE\Settings::get('web_root'); ?>" required>
+    <input type="text" id="web_root" name="web_root" class="form-control" pattern="/.*" value="<?= $_POST['web_root'] ?? NASA\ISLE\Settings::get('web_root'); ?>" required>
     <label for="web_root">Web Root Path (relative)</label>
     <div class="invalid-feedback">Required, must begin with a slash</div>
   </div>
   <div class="form-floating mb-3">
-    <input type="text" id="uploads_path" name="uploads_path" class="form-control" pattern="/.*" value="<?= $_POST['uploads_path'] ?? ISLE\Settings::get('uploads_path'); ?>" required>
+    <input type="text" id="uploads_path" name="uploads_path" class="form-control" pattern="/.*" value="<?= $_POST['uploads_path'] ?? NASA\ISLE\Settings::get('uploads_path'); ?>" required>
     <label for="uploads_path">Uploads Path (absolute)</label>
     <div class="invalid-feedback">Required, must begin with a slash</div>
   </div>

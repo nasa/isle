@@ -27,9 +27,9 @@ ISLE roughly follows the [Model-View-Controller](https://en.wikipedia.org/wiki/M
     * Directs Node add/edit/delete to Service methods
 * Asynchronous: `www/ajax.php`
     * Returns JSON data and dialog/modal views
-    * Manages cart contents
-    * Receives file uploads (processed in `ISLE\Service`)
-    * Autocomplete (processed in `ISLE\ViewUtility`)
+    * Manages cart contents (processed in `NASA\ISLE\Service`)
+    * Receives file uploads (processed in `NASA\ISLE\Service`)
+    * Autocomplete
 
 # Style Guide
 
@@ -40,7 +40,7 @@ ISLE roughly follows the [Model-View-Controller](https://en.wikipedia.org/wiki/M
 
 ## JavaScript
 * https://google.github.io/styleguide/jsguide.html
-* No compilation/preprocessors (RequireJS)
+* No compilation/preprocessors (RequireJS, e.g.)
 * Single file for customizations (main.js)
 * No jQuery, minimal remote utilities
 * Documentation: JSDoc
@@ -57,12 +57,11 @@ ISLE roughly follows the [Model-View-Controller](https://en.wikipedia.org/wiki/M
 * https://www.php-fig.org/psr/psr-12/
 * Use the short-echo tags (<?= ?>) for in-line code, otherwise use long tags (<?php ?>) on separate lines at column 0
 * Use single-quoted strings unless string contains only or excessive single quotes or escape sequences
-* Use strings as array keys when appropriate
-* Use the `ISLE` namespace for custom classes
-* Avoid using `use` for imports, use absolute path instead for clarity
+* Use the `NASA\ISLE` namespace for custom classes
+* Avoid using `use` for imports, preferring extending classes into the `NASA\ISLE` namespace.
 * Avoid using globally-scoped variables in multiple files (pretend each file is locally-scoped) with exceptions:
     * Super globals (`$_SESSION`, `$_GET`, `$_POST`, etc.)
-    * Static class members (`ISLE\[class]::[member]`, etc.)
+    * Static class members (`NASA\ISLE\[class]::[member]`, etc.)
 * Documentation: PHPDoc (PSR-5)
 
 ## SQL

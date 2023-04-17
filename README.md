@@ -16,7 +16,7 @@ They also wanted to give lab users a way to parametrically search for equipment,
 ### Requirements
 * Webserver (nginx, Apache, etc.)
 * MySQL or MariaDB Server
-* PHP 7.1 or later, with extensions:
+* PHP 8.1 or later, with extensions:
     * Imagick
     * PDO/pdo_mysql
     * Zlib (for import/export of data)
@@ -24,18 +24,18 @@ They also wanted to give lab users a way to parametrically search for equipment,
 ### Installation Guide
 1. Clone the repository and symlink (or copy) the `www` directory to the webserver's document root (or a subdirectory). Example:
     1. `cd ~`
-    1. `git clone https://github.com/nasa/isle.git`
+    1. `git clone https://github.com/nasa/isle.git --recurse-submodules`
     1. `sudo ln -s ~/isle/www /var/www/html/isle`
-1. Configure the webserver
-    1. (optional) Configure short URL rewrites (see [conf examples](confs/))
-    1. (optional) Configure max POST body size as the default may be too low
-    1. (optional) Configure PHP options `post_max_size` and `upload_max_filesize` as the defaults may be too low
+1. Configure the webserver (optional)
+    1. Configure short URL rewrites (see [conf examples](confs/))
+    1. Configure max POST body size as the default may be too low
+    1. Configure PHP options `post_max_size` and `upload_max_filesize` as the defaults may be too low
         * Make changes in system `php.ini` or put directives in `www/.user.ini`
     1. Restart the webserver and/or PHP
 1. Configure the database server
     1. Create or select an existing a database for ISLE
     1. Create or select an existing user account for ISLE
-1. Access the configured path from a browser and complete the setup wizard
+1. Access the configured URL (`https://localhost/isle`, e.g.) from a browser and complete the setup wizard
 
 ### Addtional Settings
 The setup wizard generates a settings file stored at `includes/settings.php`.
