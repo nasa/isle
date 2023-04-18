@@ -2,7 +2,7 @@
 
 namespace NASA\ISLE;
 
-require_once 'includes/config.php';
+require __DIR__ . '/includes/config.php';
 
 if ($_POST) {
     if (!Service::getUser()->hasRole(DataModels\Role::CONTRIBUTOR)) {
@@ -41,6 +41,6 @@ if ($_POST) {
     ViewUtility::return();
 }
 
-require_once 'includes/views/layouts/pagestart.php';
-require_once 'includes/views/assets.php';
-require_once 'includes/views/layouts/pageend.php';
+require __DIR__ . '/includes/views/header.php';
+require __DIR__ . '/includes/views/assets.php';
+require __DIR__ . '/includes/views/footer.php';

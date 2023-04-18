@@ -103,8 +103,8 @@ if (Select::count()) {
 } else {
 
     echo '
-    <div>
-      ' . ViewUtility::alert('info', 'No' . (count($filter['params']) ? ' matching' : '') . ' manufacturers found.') . '
+    <div class="mt-3">
+      ' . ViewUtility::alert('info', 'No' . (Select::hasWhere() ? ' matching' : '') . ' manufacturers found.') . '
     </div>';
 }
 

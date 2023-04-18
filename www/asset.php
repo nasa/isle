@@ -1,6 +1,6 @@
 <?php
 
-require_once 'includes/config.php';
-require_once 'includes/views/layouts/pagestart.php';
-require_once 'includes/views/asset.php';
-require_once 'includes/views/layouts/pageend.php';
+require __DIR__ . '/includes/config.php';
+require __DIR__ . '/includes/views/header.php';
+require __DIR__ . '/includes/views/asset.php';
+require __DIR__ . '/includes/views/footer.php';

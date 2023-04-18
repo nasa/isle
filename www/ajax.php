@@ -18,7 +18,7 @@ header('Content-type: text/javascript');
 $response = new \stdClass();
 
 try {
-    require_once 'includes/config.php';
+    require __DIR__ . '/includes/config.php';
     $method = $_REQUEST['method'] ?? '(none provided)';
 
     switch ($method) {

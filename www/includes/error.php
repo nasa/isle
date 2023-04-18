@@ -24,9 +24,9 @@ function global_exception_handler($e)
     if ($is_js) {
         echo $e->getMessage();
     } else {
-        require_once __DIR__ . '/views/layouts/pagestart.php';
+        require_once __DIR__ . '/views/header.php';
         echo ViewUtility::alert('danger', $e->getMessage());
-        require_once __DIR__ . '/views/layouts/pageend.php';
+        require_once __DIR__ . '/views/footer.php';
         exit;
     }
 }
@@ -42,6 +42,5 @@ function handle_fatal_errors()
     }
 }
 
-//register_shutdown_function('handle_fatal_errors');
 set_error_handler(__NAMESPACE__ . '\exception_error_handler');
 set_exception_handler(__NAMESPACE__ . '\global_exception_handler');

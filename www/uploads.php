@@ -1,8 +1,8 @@
 <?php
 
-namepsace NASA\ISLE;
+namespace NASA\ISLE;
 
-require_once 'includes/config.php';
+require __DIR__ . '/includes/config.php';
 
 if (!isset($_GET['hash'])) {
     throw new \Exception('Attachment hash required');

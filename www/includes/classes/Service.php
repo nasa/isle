@@ -155,9 +155,9 @@ class Service extends \Bggardner\StaticTools\PDO\PDO
     public static function userAuthenticator()
     {
         if (!isset($_GET['login']) || !isset($_POST['email']) || !isset($_POST['password'])) {
-           require_once __DIR__ . '/../views/layouts/pagestart.php';
-           require_once __DIR__ . '/../views/login.php';
-           require_once __DIR__ . '/../views/layouts/pageend.php';
+           require __DIR__ . '/../views/header.php';
+           require __DIR__ . '/../views/login.php';
+           require __DIR__ . '/../views/footer.php';
            exit;
         }
         return static::authenticateUser($_POST['email'], $_POST['password']);
@@ -489,7 +489,9 @@ return [
                     try {
                         static::uninstall();
                     } catch (\Exception $e) {}
-                    require __DIR__ . '/../setup.php';
+                    require __DIR__ . '/../views/header.php';
+                    require __DIR__ . '/../views/setup.php';
+                    require __DIR__ . '/../views/footer.php';
                     exit;
                 }
                 session_destroy();
@@ -506,7 +508,9 @@ return [
                 'type' => 'warning',
                 'text' => 'Please complete setup to continue.'
             ];
-            require __DIR__ . '/../setup.php';
+            require __DIR__ . '/../views/header.php';
+            require __DIR__ . '/../views/setup.php';
+            require __DIR__ . '/../views/footer.php';
             exit;
         }
 
@@ -565,7 +569,9 @@ return [
                     'type' => 'warning',
                     'text' => 'No administrator account found.'
                 ];
-                require __DIR__ . '/../setup.php';
+                require __DIR__ . '/../views/header.php';
+                require __DIR__ . '/../views/setup.php';
+                require __DIR__ . '/../views/footer.php';
                 exit;
             }
         }

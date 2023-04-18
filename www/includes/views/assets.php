@@ -273,7 +273,7 @@ require __dir__ . '/filters/apply.php';
         <div class="d-flex gap-3">
 <?php
 
-require_once __DIR__ . '/filters/multiple.php';
+require __DIR__ . '/filters/multiple.php';
 
 ?>
         </div>
@@ -482,7 +482,7 @@ if (Select::count()) {
 } else {
 
    echo '
-    <div class="mt-2">
+    <div class="mt-3">
       ' . ViewUtility::alert('info', 'No' . (Select::hasWhere() ? ' matching' : '') . ' assets found.') . '
     </div>';
 }

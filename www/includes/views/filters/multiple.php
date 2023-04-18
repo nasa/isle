@@ -82,7 +82,7 @@ while (($model = $stmt->fetchColumn()) !== false) {
   </div>
 <?php
 
-require_once __DIR__ . '/attributes.php';
+require __DIR__ . '/attributes.php';
 
 ?>
   <div class="col-auto mt-4">

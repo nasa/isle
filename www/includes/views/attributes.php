@@ -86,7 +86,7 @@ if (Select::count()) {
 } else {
 
     echo '
-    <div>
+    <div class="mt-3">
       ' . ViewUtility::alert('info', 'No' . (Select::hasWhere() ? ' matching' : '') . ' attributes found.') . '
     </div>';
 

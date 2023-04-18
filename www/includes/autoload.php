@@ -4,7 +4,7 @@
 
 spl_autoload_register(function($class) {
     $class_map = [
-        'Bggardner\\StaticTools\\' => [__DIR__, '..', '..', 'vendor', 'static-tools', 'src'],
+        'Bggardner\\StaticTools\\' => [__DIR__, '..', '..', 'vendor', 'bggardner', 'static-tools', 'src'],
         'NASA\\ISLE\\' => [__DIR__, 'classes']
     ];
     foreach ($class_map as $namespace => $path) {
