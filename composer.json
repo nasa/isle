@@ -1,0 +1,10 @@
+{
+    "autoload": {
+        "psr-4": {
+            "NASA\\ISLE\\": "./www/includes/classes"
+        }
+    },
+    "require": {
+        "bggardner/static-tools": "*"
+    }
+}
